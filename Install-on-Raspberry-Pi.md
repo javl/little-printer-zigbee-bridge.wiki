@@ -1,25 +1,42 @@
-Select the Raspberry Pi model you are using:
+The simplest way to fully replace your old bridge device is to use a Raspberry Pi. You don't need a very fast one for this to work: I like to use a Raspberry Pi Zero W as they are easy to find second-hand, are small and pretty cheap. Make sure to get the `W` model as the original Raspberry Pi Zero doesn't have wifi.
+
+What you need:
+
+* A micro SD card (8Gb is fine)
+* An SD card reader
+* Raspberry Pi Zero W (or any other model, either with WiFi or ethernet connected)
+* Power adapter for the Raspberry Pi
+* A Zigbee USB dongle. I'm using the Sonoff ZBDongle-E
+* A micro USB to USB A adapter to connect to dongle to the Pi (not needed if you use a model that has full-size USB ports)
+
+## Raspberry Pi imager
+
+We'll set up the script from our computer (not from the Pi). Download the [Rasperry Pi Imager](https://www.raspberrypi.com/software/) software and run it.
+
+### 1. Select model
+Select the Raspberry Pi model you are using from the list
 
 <img width="675" height="480" alt="imager_step_01" src="https://github.com/user-attachments/assets/14f5a11f-9a15-4315-869e-e0827f23063b" />
 
+### 2. Select Custom OS 
 For the operating system (OS) scroll down to `Use Custom` and in the popup that opens select the `little-printer-zigbee-bridge.img.gz` image you downloaded.
 
 <img width="675" height="480" alt="imager_step_02" src="https://github.com/user-attachments/assets/23dc58b6-e803-44e5-99e3-bcec92a1a11c" />
 
+### 3. Select your SD card
 Select the SD card you want to write the image to. Double-check you are selecting the right one!
 
 <img width="675" height="480" alt="imager_step_03" src="https://github.com/user-attachments/assets/d04af58c-f7af-431e-b542-13d51cb18ee2" />
 
+### 4. Start writing file to card 
 Check the settings and click `WRITE` to start writing the image to the SD card. The writing itself can take a while.
 
 <img width="675" height="480" alt="imager_step_04" src="https://github.com/user-attachments/assets/ce49e3d2-24c9-4cef-a3ee-b1c9dbf6e39f" />
 
+### 5. Setup WiFi credentials 
 When it's done, two new partitions should appear in your file explorer (you might have to remove and re-insert the SD card into the card reader). 
 
-Enter the one called `bootfs'. Create a file called `wifi.txt`, paste the below code into it and update the `SSID` and `PASSWORD` values to match you network. Optionally uncomment the `COUNTRY` line by removing the `#` character, and update it to match your country.
-
-<img width="675" height="480" alt="imager_step_06" src="https://github.com/user-attachments/assets/c13179c4-6902-4ca1-a55d-17d44e44c38c" />
-
+Enter the one called `bootfs'. Create a file called `wifi.txt` (all lowercase) and paste the following code into it. Update the `SSID` and `PASSWORD` values to match your network.
 
 ```ini
 # Enter your WiFi credentials below, then save the file.
@@ -32,6 +49,9 @@ PASSWORD=YourPassword
 # COUNTRY=GB
 ```
 
+<img width="675" height="480" alt="imager_step_06" src="https://github.com/user-attachments/assets/c13179c4-6902-4ca1-a55d-17d44e44c38c" />
+
+### 6. Start the pi and print!
 Thats it! Safely eject your SD card, insert it into your Raspberry Pi. Connect your Zigbee dongle and power the Pi.
 
-Booting might take a while, but if you check you're printer status in the app or on the website it should change to `online` and you can send your receipts!
+Booting might take a while, but if you check your printer status in the app or on the website it should change to `online` and you should be able to send your files!
