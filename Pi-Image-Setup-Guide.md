@@ -87,7 +87,7 @@ You are now inside the Pi's filesystem. All following commands in sections 4, 5,
 
 ## 4. Create the Pi User
 
-Bookworm no longer ships with a default user. Without a pre-created user, the Pi will stop on first boot and prompt interactively to create one. Create the `pi` user and disable that prompt here.
+Bookworm no longer ships with a default user. Without a pre-created user, the Pi will stop on first boot and prompt interactively to create one. Creating the user here prevents that prompt from appearing -- `userconfig.service` checks for an existing user and skips itself automatically.
 
 ```bash
 # Create the pi user
@@ -96,11 +96,8 @@ echo "pi:littleprinterlives" | chpasswd
 
 # Add to the standard Raspberry Pi groups
 usermod -aG adm,dialout,cdrom,sudo,audio,video,plugdev,games,users,input,netdev,gpio,i2c,spi pi
-
-# Disable the first-boot interactive user creation prompt
-systemctl disable userconfig.service 2>/dev/null || true
-rm -f /etc/systemd/system/getty@tty1.service.d/autologin.conf
 ```
+
 ---
 
 ## 5. Add the Required Files
@@ -212,7 +209,34 @@ WantedBy=multi-user.target
 EOF
 ```
 
-### 5c. Little Printer bridge systemd service
+### 5c. First-boot Python dependency installation service
+
+Python dependencies are installed on first boot on the real hardware, which avoids architecture issues that can occur when installing via chroot emulation.
+
+Create `/etc/systemd/system/first-boot-setup.service`:
+
+```bash
+cat > /etc/systemd/system/first-boot-setup.service << 'EOF'
+[Unit]
+Description=First-boot Python dependency installation
+After=network-online.target wifi-setup.service
+Wants=network-online.target
+Requires=wifi-setup.service
+ConditionPathExists=!/etc/first-boot-complete
+
+[Service]
+Type=oneshot
+User=root
+ExecStart=/bin/bash -c 'cd /home/pi/little-printer-zigbee-bridge && pip3 install -r bridge/requirements.txt --break-system-packages'
+ExecStartPost=/bin/touch /etc/first-boot-complete
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
+EOF
+```
+
+### 5d. Little Printer bridge systemd service
 
 Create `/etc/systemd/system/little-printer-zigbee-bridge.service`:
 
@@ -220,9 +244,9 @@ Create `/etc/systemd/system/little-printer-zigbee-bridge.service`:
 cat > /etc/systemd/system/little-printer-zigbee-bridge.service << 'EOF'
 [Unit]
 Description=Little Printer Zigbee Bridge Script
-After=network-online.target wifi-setup.service
+After=network-online.target wifi-setup.service first-boot-setup.service
 Wants=network-online.target
-Requires=wifi-setup.service
+Requires=wifi-setup.service first-boot-setup.service
 
 [Service]
 Type=simple
@@ -238,7 +262,7 @@ WantedBy=multi-user.target
 EOF
 ```
 
-### 5d. SSH key regeneration service
+### 5e. SSH key regeneration service
 
 Only needed if the Pi has been booted before!
 
@@ -272,6 +296,9 @@ mkdir -p /etc/systemd/system/network-online.target.wants
 ln -sf /etc/systemd/system/wifi-setup.service \
        /etc/systemd/system/multi-user.target.wants/wifi-setup.service
 
+ln -sf /etc/systemd/system/first-boot-setup.service \
+       /etc/systemd/system/multi-user.target.wants/first-boot-setup.service
+
 ln -sf /etc/systemd/system/little-printer-zigbee-bridge.service \
        /etc/systemd/system/multi-user.target.wants/little-printer-zigbee-bridge.service
 
@@ -294,24 +321,22 @@ ls /etc/systemd/system/multi-user.target.wants/
 
 ---
 
-## 7. Install Python Dependencies
+## 7. Install System Dependencies
 
 ```bash
 # Update and upgrade packages
 apt update
 apt upgrade
 
-# Install system dependency for PIL
-apt install libopenjp2-7
-
-# Install Python dependencies
-apt install python3-pip
-cd /home/pi/little-printer-zigbee-bridge
-pip3 install -r bridge/requirements.txt --break-system-packages
+# Install system dependencies
+# libopenjp2-7 is required by Pillow; python3-pip is used by the first-boot service
+apt install libopenjp2-7 python3-pip
 
 # Exit the chroot
 exit
 ```
+
+Python packages from `requirements.txt` are installed automatically on first boot by `first-boot-setup.service` once the Pi is connected to WiFi.
 
 ---
 
@@ -341,13 +366,14 @@ sudo rm -f /media/$USER/rootfs/etc/NetworkManager/system-connections/*.nmconnect
 
 Restore `wifi.txt` to the blank template (or confirm it only contains placeholder values - see step 2).
 
-### First-boot flag
+### First-boot flags
 
 ```bash
 sudo rm -f /media/$USER/rootfs/etc/wifi-configured
+sudo rm -f /media/$USER/rootfs/etc/first-boot-complete
 ```
 
-This ensures WiFi setup runs again on first boot for the new user.
+This ensures WiFi setup and Python dependency installation run again on first boot for the new user.
 
 ### SSH host keys
 
@@ -422,7 +448,7 @@ This creates `little-printer-zigbee-bridge.img.gz`, compressed and shrunk to the
 2. After flashing, open the **boot partition** of the SD card (visible on Windows, Mac, and Linux as a small FAT drive)
 3. Open `wifi.txt` and fill in your WiFi `SSID` and `PASSWORD`
 4. Save the file, eject the SD card, and insert it into the Raspberry Pi
-5. Power on - the Pi will configure WiFi on first boot and start the bridge automatically
+5. Power on - the Pi will configure WiFi on first boot, install Python dependencies, and start the bridge automatically. The first boot takes a little longer than usual while dependencies are installed.
 
 ---
 
@@ -439,6 +465,13 @@ Check NetworkManager:
 ```bash
 sudo systemctl status NetworkManager
 sudo journalctl -b | grep NetworkManager
+```
+
+**Bridge does not start on first boot**
+Check whether the dependency installation completed:
+```bash
+sudo systemctl status first-boot-setup.service
+sudo journalctl -b | grep first-boot-setup
 ```
 
 **Script starts before network is ready**
