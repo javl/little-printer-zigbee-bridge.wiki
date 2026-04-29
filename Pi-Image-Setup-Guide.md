@@ -265,7 +265,10 @@ sudo chroot /media/javl/rootfs
 apt update
 apt upgrade 
 
-# then install our deps
+# install jpeg dependency for PIL
+apt install libopenjp2-7
+
+# then install our python deps
 cd /home/pi/little-printer-zigbee-bridge
 apt install python3-pip
 pip3 install -r bridge/requirements.txt --break-system-packages
