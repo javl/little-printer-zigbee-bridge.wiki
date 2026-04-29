@@ -262,6 +262,7 @@ sudo chroot /media/javl/rootfs
 # Now we're inside the Pi's filesystem - first do an update
 apt update
 apt upgrade 
+# apt upgrade --exclude=raspberrypi-kernel --exclude=raspberrypi-bootloader
 
 # install dependency for PIL
 apt install libopenjp2-7
