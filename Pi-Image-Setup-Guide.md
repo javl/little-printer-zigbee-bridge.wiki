@@ -244,6 +244,37 @@ sudo rm -rf /media/$USER/rootfs/var/tmp/*
 
 ---
 
+## 6. Install Python dependencies
+
+```bash
+# Install QEMU
+sudo apt install qemu-user-static binfmt-support
+
+# Copy the QEMU ARM binary into the image so it can be used inside chroot
+sudo cp /usr/bin/qemu-arm-static /media/javl/rootfs/usr/bin/
+
+# Mount required virtual filesystems
+sudo mount --bind /dev /media/javl/rootfs/dev
+sudo mount --bind /proc /media/javl/rootfs/proc
+sudo mount --bind /sys /media/javl/rootfs/sys
+
+# Chroot in
+sudo chroot /media/javl/rootfs
+
+# Now we're inside the Pi's filesystem - install our deps
+cd /home/pi/little-printer-zigbee-bridge
+apt install python3-pip
+pip3 install -r bridge/requirements.txt --break-system-packages
+
+# Exit and clean up
+exit
+sudo umount /media/javl/rootfs/dev
+sudo umount /media/javl/rootfs/proc
+sudo umount /media/javl/rootfs/sys
+sudo rm /media/javl/rootfs/usr/bin/qemu-arm-static
+```
+---
+
 ## 5. Create the .img File
 
 ### Unmount the SD card partitions (keep the card inserted)
