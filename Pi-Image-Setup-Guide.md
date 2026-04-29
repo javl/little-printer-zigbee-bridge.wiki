@@ -142,6 +142,7 @@ WantedBy=multi-user.target
 ```
 
 ### 2e. SSH key regeneration service
+Only needed if the pi has been booted before!
 
 Create `/media/$USER/rootfs/etc/systemd/system/regen-ssh-keys.service`:
 
