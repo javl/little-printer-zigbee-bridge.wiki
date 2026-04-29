@@ -1,5 +1,3 @@
-# Little Printer Zigbee Bridge - Pi Image Setup Guide
-
 This page describes how I create the image file used on the Raspberry Pi. Regular users don't need this, but I've put this here for reference and because others might find this useful.
 
 All steps are performed on a Linux machine with the Raspberry Pi SD card mounted via a card reader. The root partition is assumed to be mounted at `/media/$USER/rootfs` and the boot partition at `/media/$USER/bootfs`.
