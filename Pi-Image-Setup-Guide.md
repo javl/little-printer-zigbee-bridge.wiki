@@ -73,7 +73,8 @@ sudo mount --bind /media/$USER/bootfs /media/$USER/rootfs/boot/firmware
 sudo chroot /media/$USER/rootfs
 
 # Fix DNS so apt can reach the internet
-echo "nameserver 8.8.8.8" > /etc/resolv.conf
+echo "nameserver 1.1.1.1" > /etc/resolv.conf
+echo "little-printer-zigbee-bridge" > /etc/hostname
 ```
 
 You are now inside the Pi's filesystem. All following commands in sections 4, 5, and 6 run as if on the Pi itself.
