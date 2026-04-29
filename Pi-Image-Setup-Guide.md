@@ -225,6 +225,7 @@ ls /etc/systemd/system/multi-user.target.wants/
 ```bash
 # Fix DNS so apt can reach the internet
 echo "nameserver 8.8.8.8" > /etc/resolv.conf
+echo "little-printer-zigbee-bridge" > /etc/hostname
 
 # Update and upgrade packages
 apt update
