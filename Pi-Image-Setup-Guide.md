@@ -17,11 +17,17 @@ Identify the device (e.g. `/dev/sda`) and note where the partitions are mounted,
 - **Root partition** → `/media/$USER/rootfs`
 - **Boot partition** → `/media/$USER/bootfs`
 
+If the partitions are not mounted yet:
+
+```bash
+sudo mkdir -p /media/$USER/rootfs /media/$USER/bootfs
+sudo mount /dev/sda2 /media/$USER/rootfs
+sudo mount /dev/sda1 /media/$USER/bootfs
+```
+
 ---
 
-## 2. Add the Required Files
-
-### 2a. WiFi config template (user-editable)
+## 2. Add WiFi Config Template to Boot Partition
 
 The user can add/edit this file to setup their WiFi without having to log into the Pi. A service will look for this file on boot and update the WiFi settings accordingly.
 
@@ -38,11 +44,40 @@ PASSWORD=YourPassword
 # COUNTRY=GB
 ```
 
-### 2b. WiFi setup script
+---
 
-Create `/media/$USER/rootfs/usr/local/bin/wifi-setup.sh`:
+## 3. Set Up QEMU and Enter Chroot
+
+Use QEMU to emulate the Pi's ARM architecture on your desktop, allowing you to work inside the SD card image as if you were on the Pi itself.
 
 ```bash
+# Install QEMU on your desktop
+sudo apt install qemu-user-static binfmt-support
+
+# Copy the QEMU ARM binary into the image so it can be used inside chroot
+sudo cp /usr/bin/qemu-arm-static /media/$USER/rootfs/usr/bin/
+
+# Mount required virtual filesystems
+sudo mount --bind /dev /media/$USER/rootfs/dev
+sudo mount --bind /proc /media/$USER/rootfs/proc
+sudo mount --bind /sys /media/$USER/rootfs/sys
+
+# Chroot in
+sudo chroot /media/$USER/rootfs
+```
+
+You are now inside the Pi's filesystem. All following commands in sections 4, 5, and 6 run as if on the Pi itself.
+
+---
+
+## 4. Add the Required Files
+
+### 4a. WiFi setup script
+
+Create `/usr/local/bin/wifi-setup.sh`:
+
+```bash
+cat > /usr/local/bin/wifi-setup.sh << 'EOF'
 #!/bin/bash
 set -e
 
@@ -77,12 +112,12 @@ raspi-config nonint do_wifi_country "$COUNTRY"
 # Write wpa_supplicant config
 wpa_passphrase "$SSID" "$PASSWORD" > /etc/wpa_supplicant/wpa_supplicant.conf
 
-cat >> /etc/wpa_supplicant/wpa_supplicant.conf <<EOF
+cat >> /etc/wpa_supplicant/wpa_supplicant.conf <<WPAEOF
 
 country=$COUNTRY
 ctrl_interface=DIR=/var/run/wpa_supplicant GROUP=netdev
 update_config=1
-EOF
+WPAEOF
 
 # Shred and remove the config file for security
 shred -u "$WIFI_CONFIG"
@@ -91,19 +126,17 @@ shred -u "$WIFI_CONFIG"
 touch "$FLAG"
 
 echo "WiFi configured for SSID: $SSID"
+EOF
+
+chmod +x /usr/local/bin/wifi-setup.sh
 ```
 
-Make it executable:
+### 4b. WiFi setup systemd service
+
+Create `/etc/systemd/system/wifi-setup.service`:
 
 ```bash
-chmod +x /media/$USER/rootfs/usr/local/bin/wifi-setup.sh
-```
-
-### 2c. WiFi setup systemd service
-
-Create `/media/$USER/rootfs/etc/systemd/system/wifi-setup.service`:
-
-```ini
+cat > /etc/systemd/system/wifi-setup.service << 'EOF'
 [Unit]
 Description=First-boot WiFi configuration
 Before=network.target
@@ -117,13 +150,15 @@ SuccessExitStatus=0 1
 
 [Install]
 WantedBy=multi-user.target
+EOF
 ```
 
-### 2d. Little Printer bridge systemd service
+### 4c. Little Printer bridge systemd service
 
-Create `/media/$USER/rootfs/etc/systemd/system/little-printer-zigbee-bridge.service`:
+Create `/etc/systemd/system/little-printer-zigbee-bridge.service`:
 
-```ini
+```bash
+cat > /etc/systemd/system/little-printer-zigbee-bridge.service << 'EOF'
 [Unit]
 Description=Little Printer Zigbee Bridge Script
 After=network-online.target wifi-setup.service
@@ -141,15 +176,15 @@ RestartSec=10
 
 [Install]
 WantedBy=multi-user.target
+EOF
 ```
 
-### 2e. SSH key regeneration service
+### 4d. SSH key regeneration service
 
 Only needed if the Pi has been booted before!
 
-Create `/media/$USER/rootfs/etc/systemd/system/regen-ssh-keys.service`:
-
-```ini
+```bash
+cat > /etc/systemd/system/regen-ssh-keys.service << 'EOF'
 [Unit]
 Description=Regenerate SSH host keys on first boot
 Before=ssh.service
@@ -162,34 +197,69 @@ ExecStartPost=/bin/systemctl disable regen-ssh-keys.service
 
 [Install]
 WantedBy=multi-user.target
+EOF
 ```
 
 ---
 
-## 3. Enable All Services
-
-Use `--root` to enable services on the mounted filesystem without a running Pi:
+## 5. Enable All Services
 
 ```bash
-sudo systemctl --root=/media/$USER/rootfs enable wifi-setup.service
-sudo systemctl --root=/media/$USER/rootfs enable little-printer-zigbee-bridge.service
-sudo systemctl --root=/media/$USER/rootfs enable systemd-networkd.service
-sudo systemctl --root=/media/$USER/rootfs enable systemd-networkd-wait-online.service
-
-# only if Pi was booted before and we've created the service above
-sudo systemctl --root=/media/$USER/rootfs enable regen-ssh-keys.service  
-
+systemctl enable wifi-setup.service
+systemctl enable little-printer-zigbee-bridge.service
+systemctl enable regen-ssh-keys.service  # only if Pi was booted before
+systemctl enable systemd-networkd.service
+systemctl enable systemd-networkd-wait-online.service
 ```
 
 Verify the services are linked:
 
 ```bash
-ls /media/$USER/rootfs/etc/systemd/system/multi-user.target.wants/
+ls /etc/systemd/system/multi-user.target.wants/
 ```
 
 ---
 
-## 4. Clean Private Data Before Creating Image
+## 6. Install Python Dependencies
+
+```bash
+# Fix DNS so apt can reach the internet
+echo "nameserver 8.8.8.8" > /etc/resolv.conf
+
+# Update and upgrade packages
+apt update
+apt upgrade
+# To skip kernel/firmware updates (they won't take effect without a real boot anyway):
+# apt upgrade --exclude=raspberrypi-kernel --exclude=raspberrypi-bootloader
+
+# Install system dependency for PIL
+apt install libopenjp2-7
+
+# Install Python dependencies
+apt install python3-pip
+cd /home/pi/little-printer-zigbee-bridge
+pip3 install -r bridge/requirements.txt --break-system-packages
+
+# Exit the chroot
+exit
+```
+
+---
+
+## 7. Clean Up QEMU
+
+Back on your desktop:
+
+```bash
+sudo umount /media/$USER/rootfs/dev
+sudo umount /media/$USER/rootfs/proc
+sudo umount /media/$USER/rootfs/sys
+sudo rm /media/$USER/rootfs/usr/bin/qemu-arm-static
+```
+
+---
+
+## 8. Clean Private Data Before Creating Image
 
 This is only needed if you've been logged in to the device.
 
@@ -203,7 +273,7 @@ update_config=1
 EOF
 ```
 
-Restore `wifi.txt` to the blank template (or confirm it only contains placeholder values - see step 2a).
+Restore `wifi.txt` to the blank template (or confirm it only contains placeholder values - see step 2).
 
 ### First-boot flag
 
@@ -249,62 +319,7 @@ sudo rm -rf /media/$USER/rootfs/var/tmp/*
 
 ---
 
-## 5. Install Python Dependencies
-
-Use QEMU to emulate the Pi's ARM architecture on your desktop, allowing you to install packages directly into the SD card image without booting the Pi.
-
-```bash
-# Install QEMU on your desktop
-sudo apt install qemu-user-static binfmt-support
-
-# Copy the QEMU ARM binary into the image so it can be used inside chroot
-sudo cp /usr/bin/qemu-arm-static /media/javl/rootfs/usr/bin/
-
-# Mount required virtual filesystems
-sudo mount --bind /dev /media/javl/rootfs/dev
-sudo mount --bind /proc /media/javl/rootfs/proc
-sudo mount --bind /sys /media/javl/rootfs/sys
-
-# Chroot in
-sudo chroot /media/javl/rootfs
-```
-
-You are now inside the Pi's filesystem. All following commands run as if on the Pi itself:
-
-```bash
-# Fix DNS so apt can reach the internet
-echo "nameserver 8.8.8.8" > /etc/resolv.conf
-
-# Update and upgrade packages
-apt update
-apt upgrade
-# To skip kernel/firmware updates (they won't take effect without a real boot anyway):
-# apt upgrade --exclude=raspberrypi-kernel --exclude=raspberrypi-bootloader
-
-# Install system dependency for PIL
-apt install libopenjp2-7
-
-# Install Python dependencies
-apt install python3-pip
-cd /home/pi/little-printer-zigbee-bridge
-pip3 install -r bridge/requirements.txt --break-system-packages
-
-# Exit the chroot
-exit
-```
-
-Back on your desktop, clean up:
-
-```bash
-sudo umount /media/javl/rootfs/dev
-sudo umount /media/javl/rootfs/proc
-sudo umount /media/javl/rootfs/sys
-sudo rm /media/javl/rootfs/usr/bin/qemu-arm-static
-```
-
----
-
-## 6. Create the .img File
+## 9. Create the .img File
 
 ### Unmount the SD card partitions (keep the card inserted)
 
@@ -335,7 +350,7 @@ This creates `little-printer-zigbee-bridge.img.gz`, compressed and shrunk to the
 
 ---
 
-## 7. User Instructions
+## 10. User Instructions
 
 1. Download `little-printer-zigbee-bridge.img.gz` and flash it to an SD card using [Raspberry Pi Imager](https://www.raspberrypi.com/software/) or [balenaEtcher](https://etcher.balena.io/)
 2. After flashing, open the **boot partition** of the SD card (visible on Windows, Mac, and Linux as a small FAT drive)
