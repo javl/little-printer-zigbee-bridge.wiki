@@ -263,7 +263,7 @@ sudo chroot /media/javl/rootfs
 apt update
 apt upgrade 
 
-# install jpeg dependency for PIL
+# install dependency for PIL
 apt install libopenjp2-7
 
 # then install our python deps
