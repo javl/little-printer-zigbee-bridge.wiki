@@ -96,6 +96,15 @@ echo "pi:littleprinterlives" | chpasswd
 
 # Add to the standard Raspberry Pi groups
 usermod -aG adm,dialout,cdrom,sudo,audio,video,plugdev,games,users,input,netdev,gpio,i2c,spi pi
+
+# Mask the first-boot interactive user creation prompt
+ln -sf /dev/null /etc/systemd/system/userconfig.service
+
+# Disable the first-boot interactive user creation prompt
+# systemctl disable userconfig.service 2>/dev/null || true
+# rm -f /etc/systemd/system/getty@tty1.service.d/autologin.conf
+
+# ln -sf /dev/null /etc/systemd/system/userconfig.service
 ```
 
 ---
@@ -227,8 +236,11 @@ ConditionPathExists=!/etc/first-boot-complete
 [Service]
 Type=oneshot
 User=root
-ExecStart=/bin/bash -c 'cd /home/pi/little-printer-zigbee-bridge && pip3 install -r bridge/requirements.txt --break-system-packages'
-ExecStartPost=/bin/touch /etc/first-boot-complete
+TimeoutStartSec=300
+ExecStart=/bin/bash -c '\
+    cd /home/pi/little-printer-zigbee-bridge && \
+    pip3 install -r bridge/requirements.txt --break-system-packages && \
+    touch /etc/first-boot-complete'
 RemainAfterExit=yes
 
 [Install]
