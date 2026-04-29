@@ -1,3 +1,5 @@
+# Little Printer Zigbee Bridge - Pi Image Setup Guide
+
 This page describes how I create the image file used on the Raspberry Pi. Regular users don't need this, but I've put this here for reference and because others might find this useful.
 
 All steps are performed on a Linux machine with the Raspberry Pi SD card mounted via a card reader. The root partition is assumed to be mounted at `/media/$USER/rootfs` and the boot partition at `/media/$USER/bootfs`.
@@ -21,7 +23,7 @@ Identify the device (e.g. `/dev/sda`) and note where the partitions are mounted,
 
 ### 2a. WiFi config template (user-editable)
 
-The user can add/edit this file to setup their wiFi without having to log into the Pi. A service will look for this file on boot and update the WiFi settings accordingly. 
+The user can add/edit this file to setup their WiFi without having to log into the Pi. A service will look for this file on boot and update the WiFi settings accordingly.
 
 Create `/media/$USER/bootfs/wifi.txt`:
 
@@ -94,7 +96,7 @@ echo "WiFi configured for SSID: $SSID"
 Make it executable:
 
 ```bash
-sudo chmod +x /media/$USER/rootfs/usr/local/bin/wifi-setup.sh
+chmod +x /media/$USER/rootfs/usr/local/bin/wifi-setup.sh
 ```
 
 ### 2c. WiFi setup systemd service
@@ -142,7 +144,8 @@ WantedBy=multi-user.target
 ```
 
 ### 2e. SSH key regeneration service
-Only needed if the pi has been booted before!
+
+Only needed if the Pi has been booted before!
 
 Create `/media/$USER/rootfs/etc/systemd/system/regen-ssh-keys.service`:
 
@@ -170,7 +173,7 @@ Use `--root` to enable services on the mounted filesystem without a running Pi:
 ```bash
 sudo systemctl --root=/media/$USER/rootfs enable wifi-setup.service
 sudo systemctl --root=/media/$USER/rootfs enable little-printer-zigbee-bridge.service
-sudo systemctl --root=/media/$USER/rootfs enable regen-ssh-keys.service
+sudo systemctl --root=/media/$USER/rootfs enable regen-ssh-keys.service  # only if Pi was booted before
 sudo systemctl --root=/media/$USER/rootfs enable systemd-networkd.service
 sudo systemctl --root=/media/$USER/rootfs enable systemd-networkd-wait-online.service
 ```
@@ -183,7 +186,7 @@ ls /media/$USER/rootfs/etc/systemd/system/multi-user.target.wants/
 
 ---
 
-## 4. Clean private data before creating image
+## 4. Clean Private Data Before Creating Image
 
 This is only needed if you've been logged in to the device.
 
@@ -243,10 +246,12 @@ sudo rm -rf /media/$USER/rootfs/var/tmp/*
 
 ---
 
-## 6. Install Python dependencies
+## 5. Install Python Dependencies
+
+Use QEMU to emulate the Pi's ARM architecture on your desktop, allowing you to install packages directly into the SD card image without booting the Pi.
 
 ```bash
-# Install QEMU
+# Install QEMU on your desktop
 sudo apt install qemu-user-static binfmt-support
 
 # Copy the QEMU ARM binary into the image so it can be used inside chroot
@@ -259,30 +264,44 @@ sudo mount --bind /sys /media/javl/rootfs/sys
 
 # Chroot in
 sudo chroot /media/javl/rootfs
+```
 
-# Now we're inside the Pi's filesystem - first do an update
+You are now inside the Pi's filesystem. All following commands run as if on the Pi itself:
+
+```bash
+# Fix DNS so apt can reach the internet
+echo "nameserver 8.8.8.8" > /etc/resolv.conf
+
+# Update and upgrade packages
 apt update
-apt upgrade 
+apt upgrade
+# To skip kernel/firmware updates (they won't take effect without a real boot anyway):
 # apt upgrade --exclude=raspberrypi-kernel --exclude=raspberrypi-bootloader
 
-# install dependency for PIL
+# Install system dependency for PIL
 apt install libopenjp2-7
 
-# then install our python deps
-cd /home/pi/little-printer-zigbee-bridge
+# Install Python dependencies
 apt install python3-pip
+cd /home/pi/little-printer-zigbee-bridge
 pip3 install -r bridge/requirements.txt --break-system-packages
 
-# Exit and clean up
+# Exit the chroot
 exit
+```
+
+Back on your desktop, clean up:
+
+```bash
 sudo umount /media/javl/rootfs/dev
 sudo umount /media/javl/rootfs/proc
 sudo umount /media/javl/rootfs/sys
 sudo rm /media/javl/rootfs/usr/bin/qemu-arm-static
 ```
+
 ---
 
-## 5. Create the .img File
+## 6. Create the .img File
 
 ### Unmount the SD card partitions (keep the card inserted)
 
@@ -309,11 +328,11 @@ chmod +x pishrink.sh
 sudo ./pishrink.sh -z ~/little-printer-zigbee-bridge.img
 ```
 
-This creates `little-printer-zigbee-bridge.img.gz`, compressed and shrunk to the minimum size needed (from SD card size to about 800Mb).
+This creates `little-printer-zigbee-bridge.img.gz`, compressed and shrunk to the minimum size needed (from SD card size to about 800MB).
 
 ---
 
-## 6. User Instructions
+## 7. User Instructions
 
 1. Download `little-printer-zigbee-bridge.img.gz` and flash it to an SD card using [Raspberry Pi Imager](https://www.raspberrypi.com/software/) or [balenaEtcher](https://etcher.balena.io/)
 2. After flashing, open the **boot partition** of the SD card (visible on Windows, Mac, and Linux as a small FAT drive)
