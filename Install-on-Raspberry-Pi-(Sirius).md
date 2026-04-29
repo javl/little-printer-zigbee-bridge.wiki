@@ -6,16 +6,14 @@ The new bridge device you'll create can connect to your network over WiFi (or us
 
 Todo: update Sirius to offer an alternative for using X
 
-> Note: for security reasons SSH is disabled by default in this image. To enable it add a file called `ssh` into the `bootfs` partition. The username is `pi` and password is `littleprinterlives`. 
-
 What you need:
 
-* A micro SD card (8Gb is fine)
-* An SD card reader
-* Raspberry Pi Zero W (or any other model, either with WiFi or ethernet connected)
+* A micro SD card (a 'small' one like 8Gb is fine)
+* An SD card reader to read the card on your computer
+* Raspberry Pi Zero W (or any other model)
 * Power adapter for the Raspberry Pi
 * A Zigbee USB dongle. I'm using the Sonoff ZBDongle-E
-* A micro USB to USB A adapter to connect to dongle to the Pi (not needed if you use a model that has full-size USB ports)
+* A USB A to micro SUB adapter to connect the dongle to the Pi (if you use a model that doesn't have full size USB ports, like the Zero(
 
 ## Raspberry Pi imager
 
