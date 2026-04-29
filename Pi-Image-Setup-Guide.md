@@ -4,7 +4,11 @@ This page describes how I create the image file used on the Raspberry Pi. Regula
 
 All steps are performed on a Linux machine with the Raspberry Pi SD card mounted via a card reader. The root partition is assumed to be mounted at `/media/$USER/rootfs` and the boot partition at `/media/$USER/bootfs`.
 
-> **Bookworm note:** Raspberry Pi OS Bookworm replaced `wpa_supplicant` with NetworkManager for WiFi management, and moved the boot partition mount point from `/boot` to `/boot/firmware`. This guide is written for Bookworm and newer.
+> **Bookworm notes:** Several things changed in Raspberry Pi OS Bookworm compared to older versions:
+> - The default `pi` user no longer exists in fresh images and must be created manually
+> - WiFi is managed by NetworkManager instead of `wpa_supplicant`
+> - The boot partition is mounted at `/boot/firmware` instead of `/boot`
+> - `systemctl enable` does not work inside a chroot - symlinks must be created manually
 
 ---
 
@@ -16,8 +20,8 @@ lsblk
 
 Identify the device (e.g. `/dev/sda`) and note where the partitions are mounted, for example:
 
-- **Root partition** → `/media/$USER/rootfs`
-- **Boot partition** → `/media/$USER/bootfs`
+- **Root partition** -> `/media/$USER/rootfs`
+- **Boot partition** -> `/media/$USER/bootfs`
 
 If the partitions are not mounted yet:
 
@@ -74,16 +78,33 @@ sudo chroot /media/$USER/rootfs
 
 # Fix DNS so apt can reach the internet
 echo "nameserver 1.1.1.1" > /etc/resolv.conf
-echo "little-printer-zigbee-bridge" > /etc/hostname
 ```
 
-You are now inside the Pi's filesystem. All following commands in sections 4, 5, and 6 run as if on the Pi itself.
+You are now inside the Pi's filesystem. All following commands in sections 4, 5, 6, and 7 run as if on the Pi itself.
 
 ---
 
-## 4. Add the Required Files
+## 4. Create the Pi User
 
-### 4a. WiFi setup script
+Bookworm no longer ships with a default user. Without a pre-created user, the Pi will stop on first boot and prompt interactively to create one. Create the `pi` user and disable that prompt here.
+
+```bash
+# Create the pi user
+useradd -m -s /bin/bash pi
+echo "pi:littleprinterlives" | chpasswd
+
+# Add to the standard Raspberry Pi groups
+usermod -aG adm,dialout,cdrom,sudo,audio,video,plugdev,games,users,input,netdev,gpio,i2c,spi pi
+
+# Disable the first-boot interactive user creation prompt
+systemctl disable userconfig.service 2>/dev/null || true
+rm -f /etc/systemd/system/getty@tty1.service.d/autologin.conf
+```
+---
+
+## 5. Add the Required Files
+
+### 5a. WiFi setup script
 
 On Bookworm, WiFi is managed by NetworkManager. The setup script reads `wifi.txt` from the boot partition and creates a NetworkManager connection file.
 
@@ -123,7 +144,7 @@ fi
 # Set WiFi country
 raspi-config nonint do_wifi_country "$COUNTRY"
 
-# Generate a UUID for the connection
+# Generate a UUID for the connection (uses kernel, no extra packages needed)
 UUID=$(cat /proc/sys/kernel/random/uuid)
 
 # Create NetworkManager connection file
@@ -152,7 +173,7 @@ addr-gen-mode=default
 method=auto
 NMEOF
 
-# NetworkManager requires strict permissions on connection files
+# NetworkManager silently ignores connection files with wrong permissions
 chmod 600 "$NM_CONN_DIR/preconfigured.nmconnection"
 chown root:root "$NM_CONN_DIR/preconfigured.nmconnection"
 
@@ -168,7 +189,7 @@ EOF
 chmod +x /usr/local/bin/wifi-setup.sh
 ```
 
-### 4b. WiFi setup systemd service
+### 5b. WiFi setup systemd service
 
 Create `/etc/systemd/system/wifi-setup.service`:
 
@@ -190,7 +211,7 @@ WantedBy=multi-user.target
 EOF
 ```
 
-### 4c. Little Printer bridge systemd service
+### 5c. Little Printer bridge systemd service
 
 Create `/etc/systemd/system/little-printer-zigbee-bridge.service`:
 
@@ -216,7 +237,7 @@ WantedBy=multi-user.target
 EOF
 ```
 
-### 4d. SSH key regeneration service
+### 5d. SSH key regeneration service
 
 Only needed if the Pi has been booted before!
 
@@ -239,28 +260,29 @@ EOF
 
 ---
 
-## 5. Enable All Services
+## 6. Enable All Services
 
 `systemctl enable` does not work inside a chroot because there is no running systemd instance. Instead, create the symlinks manually - this is all that `systemctl enable` does anyway.
 
 ```bash
 mkdir -p /etc/systemd/system/multi-user.target.wants
+mkdir -p /etc/systemd/system/network-online.target.wants
 
-ln -s /etc/systemd/system/wifi-setup.service \
-      /etc/systemd/system/multi-user.target.wants/wifi-setup.service
+ln -sf /etc/systemd/system/wifi-setup.service \
+       /etc/systemd/system/multi-user.target.wants/wifi-setup.service
 
-ln -s /etc/systemd/system/little-printer-zigbee-bridge.service \
-      /etc/systemd/system/multi-user.target.wants/little-printer-zigbee-bridge.service
+ln -sf /etc/systemd/system/little-printer-zigbee-bridge.service \
+       /etc/systemd/system/multi-user.target.wants/little-printer-zigbee-bridge.service
 
 # Only if Pi was booted before:
-ln -s /etc/systemd/system/regen-ssh-keys.service \
-      /etc/systemd/system/multi-user.target.wants/regen-ssh-keys.service
+ln -sf /etc/systemd/system/regen-ssh-keys.service \
+       /etc/systemd/system/multi-user.target.wants/regen-ssh-keys.service
 
-ln -s /lib/systemd/system/NetworkManager.service \
-      /etc/systemd/system/multi-user.target.wants/NetworkManager.service
+ln -sf /lib/systemd/system/NetworkManager.service \
+       /etc/systemd/system/multi-user.target.wants/NetworkManager.service
 
-ln -s /lib/systemd/system/NetworkManager-wait-online.service \
-      /etc/systemd/system/network-online.target.wants/NetworkManager-wait-online.service
+ln -sf /lib/systemd/system/NetworkManager-wait-online.service \
+       /etc/systemd/system/network-online.target.wants/NetworkManager-wait-online.service
 ```
 
 Verify:
@@ -271,7 +293,7 @@ ls /etc/systemd/system/multi-user.target.wants/
 
 ---
 
-## 6. Install Python Dependencies
+## 7. Install Python Dependencies
 
 ```bash
 # Update and upgrade packages
@@ -292,7 +314,7 @@ exit
 
 ---
 
-## 7. Clean Up QEMU
+## 8. Clean Up QEMU
 
 Back on your desktop:
 
@@ -306,7 +328,7 @@ sudo rm /media/$USER/rootfs/usr/bin/qemu-arm-static
 
 ---
 
-## 8. Clean Private Data Before Creating Image
+## 9. Clean Private Data Before Creating Image
 
 This is only needed if you've been logged in to the device.
 
@@ -362,7 +384,7 @@ sudo rm -rf /media/$USER/rootfs/var/tmp/*
 
 ---
 
-## 9. Create the .img File
+## 10. Create the .img File
 
 ### Unmount the SD card partitions (keep the card inserted)
 
@@ -393,7 +415,7 @@ This creates `little-printer-zigbee-bridge.img.gz`, compressed and shrunk to the
 
 ---
 
-## 10. User Instructions
+## 11. User Instructions
 
 1. Download `little-printer-zigbee-bridge.img.gz` and flash it to an SD card using [Raspberry Pi Imager](https://www.raspberrypi.com/software/) or [balenaEtcher](https://etcher.balena.io/)
 2. After flashing, open the **boot partition** of the SD card (visible on Windows, Mac, and Linux as a small FAT drive)
