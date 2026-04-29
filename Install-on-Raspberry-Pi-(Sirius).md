@@ -59,6 +59,6 @@ Thats it! Safely eject your SD card, insert it into your Raspberry Pi. Connect y
 Booting might take a while (up to a few minutes), but if you check your printer status in the app or on the website it should change to `online` and you should be able to send your files!
 
 ### Note on using Nord Projects' Sirius instance
-To prevent having to create a login system Nord Projects decided to connect to Twitter. With Twitter becoming X the login link seems to have broken, but there is an easy fix: when you press the 'Sign in with Twitter' button on [their website](https://littleprinter.nordprojects.co/) you are redirected to an url like `https://twitter.com/i/oauth2/authorize?...`. Simply replace `twitter` with `x`: `https://x.com/i/oauth2/authorize...).
+To prevent having to create a login system Nord Projects decided to connect to Twitter. With Twitter becoming X the login link seems to have broken, but there is an easy fix: when you press the 'Sign in with Twitter' button on [Nord Projects' Little Printer page](https://littleprinter.nordprojects.co/) you are redirected to an url like `https://twitter.com/i/oauth2/authorize?...`. Simply replace `twitter` with `x` so it reads `https://x.com/i/oauth2/authorize...).
 
 Todo: update Sirius to offer an alternative for using X
