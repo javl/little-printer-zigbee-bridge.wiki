@@ -4,6 +4,8 @@ This page describes how I create the image file used on the Raspberry Pi. Regula
 
 All steps are performed on a Linux machine with the Raspberry Pi SD card mounted via a card reader. The root partition is assumed to be mounted at `/media/$USER/rootfs` and the boot partition at `/media/$USER/bootfs`.
 
+> **Bookworm note:** Raspberry Pi OS Bookworm replaced `wpa_supplicant` with NetworkManager for WiFi management, and moved the boot partition mount point from `/boot` to `/boot/firmware`. This guide is written for Bookworm and newer.
+
 ---
 
 ## 1. Find The SD Card Mount Points
@@ -30,6 +32,8 @@ sudo mount /dev/sda1 /media/$USER/bootfs
 ## 2. Add WiFi Config Template to Boot Partition
 
 The user can add/edit this file to setup their WiFi without having to log into the Pi. A service will look for this file on boot and update the WiFi settings accordingly.
+
+The boot partition is FAT32, so this file is editable on Windows, Mac, and Linux without needing root.
 
 Create `/media/$USER/bootfs/wifi.txt`:
 
@@ -62,8 +66,14 @@ sudo mount --bind /dev /media/$USER/rootfs/dev
 sudo mount --bind /proc /media/$USER/rootfs/proc
 sudo mount --bind /sys /media/$USER/rootfs/sys
 
+# Also mount the boot partition so /boot/firmware is accessible inside chroot
+sudo mount --bind /media/$USER/bootfs /media/$USER/rootfs/boot/firmware
+
 # Chroot in
 sudo chroot /media/$USER/rootfs
+
+# Fix DNS so apt can reach the internet
+echo "nameserver 8.8.8.8" > /etc/resolv.conf
 ```
 
 You are now inside the Pi's filesystem. All following commands in sections 4, 5, and 6 run as if on the Pi itself.
@@ -74,6 +84,8 @@ You are now inside the Pi's filesystem. All following commands in sections 4, 5,
 
 ### 4a. WiFi setup script
 
+On Bookworm, WiFi is managed by NetworkManager. The setup script reads `wifi.txt` from the boot partition and creates a NetworkManager connection file.
+
 Create `/usr/local/bin/wifi-setup.sh`:
 
 ```bash
@@ -81,8 +93,9 @@ cat > /usr/local/bin/wifi-setup.sh << 'EOF'
 #!/bin/bash
 set -e
 
-WIFI_CONFIG="/boot/wifi.txt"
+WIFI_CONFIG="/boot/firmware/wifi.txt"
 FLAG="/etc/wifi-configured"
+NM_CONN_DIR="/etc/NetworkManager/system-connections"
 
 # Only run once
 if [ -f "$FLAG" ]; then
@@ -106,18 +119,41 @@ if [ -z "$SSID" ] || [ -z "$PASSWORD" ]; then
     exit 1
 fi
 
-# Set country
+# Set WiFi country
 raspi-config nonint do_wifi_country "$COUNTRY"
 
-# Write wpa_supplicant config
-wpa_passphrase "$SSID" "$PASSWORD" > /etc/wpa_supplicant/wpa_supplicant.conf
+# Generate a UUID for the connection
+UUID=$(cat /proc/sys/kernel/random/uuid)
 
-cat >> /etc/wpa_supplicant/wpa_supplicant.conf <<WPAEOF
+# Create NetworkManager connection file
+mkdir -p "$NM_CONN_DIR"
+cat > "$NM_CONN_DIR/preconfigured.nmconnection" << NMEOF
+[connection]
+id=preconfigured
+uuid=$UUID
+type=wifi
+autoconnect=true
 
-country=$COUNTRY
-ctrl_interface=DIR=/var/run/wpa_supplicant GROUP=netdev
-update_config=1
-WPAEOF
+[wifi]
+mode=infrastructure
+ssid=$SSID
+
+[wifi-security]
+auth-alg=open
+key-mgmt=wpa-psk
+psk=$PASSWORD
+
+[ipv4]
+method=auto
+
+[ipv6]
+addr-gen-mode=default
+method=auto
+NMEOF
+
+# NetworkManager requires strict permissions on connection files
+chmod 600 "$NM_CONN_DIR/preconfigured.nmconnection"
+chown root:root "$NM_CONN_DIR/preconfigured.nmconnection"
 
 # Shred and remove the config file for security
 shred -u "$WIFI_CONFIG"
@@ -139,7 +175,7 @@ Create `/etc/systemd/system/wifi-setup.service`:
 cat > /etc/systemd/system/wifi-setup.service << 'EOF'
 [Unit]
 Description=First-boot WiFi configuration
-Before=network.target
+Before=network.target NetworkManager.service
 ConditionPathExists=!/etc/wifi-configured
 
 [Service]
@@ -204,15 +240,29 @@ EOF
 
 ## 5. Enable All Services
 
+`systemctl enable` does not work inside a chroot because there is no running systemd instance. Instead, create the symlinks manually - this is all that `systemctl enable` does anyway.
+
 ```bash
-systemctl enable wifi-setup.service
-systemctl enable little-printer-zigbee-bridge.service
-systemctl enable regen-ssh-keys.service  # only if Pi was booted before
-systemctl enable systemd-networkd.service
-systemctl enable systemd-networkd-wait-online.service
+mkdir -p /etc/systemd/system/multi-user.target.wants
+
+ln -s /etc/systemd/system/wifi-setup.service \
+      /etc/systemd/system/multi-user.target.wants/wifi-setup.service
+
+ln -s /etc/systemd/system/little-printer-zigbee-bridge.service \
+      /etc/systemd/system/multi-user.target.wants/little-printer-zigbee-bridge.service
+
+# Only if Pi was booted before:
+ln -s /etc/systemd/system/regen-ssh-keys.service \
+      /etc/systemd/system/multi-user.target.wants/regen-ssh-keys.service
+
+ln -s /lib/systemd/system/NetworkManager.service \
+      /etc/systemd/system/multi-user.target.wants/NetworkManager.service
+
+ln -s /lib/systemd/system/NetworkManager-wait-online.service \
+      /etc/systemd/system/network-online.target.wants/NetworkManager-wait-online.service
 ```
 
-Verify the services are linked:
+Verify:
 
 ```bash
 ls /etc/systemd/system/multi-user.target.wants/
@@ -223,15 +273,9 @@ ls /etc/systemd/system/multi-user.target.wants/
 ## 6. Install Python Dependencies
 
 ```bash
-# Fix DNS so apt can reach the internet
-echo "nameserver 8.8.8.8" > /etc/resolv.conf
-echo "little-printer-zigbee-bridge" > /etc/hostname
-
 # Update and upgrade packages
 apt update
 apt upgrade
-# To skip kernel/firmware updates (they won't take effect without a real boot anyway):
-# apt upgrade --exclude=raspberrypi-kernel --exclude=raspberrypi-bootloader
 
 # Install system dependency for PIL
 apt install libopenjp2-7
@@ -252,6 +296,7 @@ exit
 Back on your desktop:
 
 ```bash
+sudo umount /media/$USER/rootfs/boot/firmware
 sudo umount /media/$USER/rootfs/dev
 sudo umount /media/$USER/rootfs/proc
 sudo umount /media/$USER/rootfs/sys
@@ -267,11 +312,7 @@ This is only needed if you've been logged in to the device.
 ### Wipe existing WiFi credentials
 
 ```bash
-sudo bash -c 'cat > /media/$USER/rootfs/etc/wpa_supplicant/wpa_supplicant.conf' <<EOF
-country=GB
-ctrl_interface=DIR=/var/run/wpa_supplicant GROUP=netdev
-update_config=1
-EOF
+sudo rm -f /media/$USER/rootfs/etc/NetworkManager/system-connections/*.nmconnection
 ```
 
 Restore `wifi.txt` to the blank template (or confirm it only contains placeholder values - see step 2).
@@ -370,9 +411,10 @@ sudo journalctl -b | grep wifi-setup
 ```
 
 **WiFi never comes up**
-Check `systemd-networkd-wait-online`:
+Check NetworkManager:
 ```bash
-sudo systemctl status systemd-networkd-wait-online.service
+sudo systemctl status NetworkManager
+sudo journalctl -b | grep NetworkManager
 ```
 
 **Script starts before network is ready**
