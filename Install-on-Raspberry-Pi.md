@@ -56,4 +56,4 @@ PASSWORD=YourPassword
 ### 6. Start the pi and print!
 Thats it! Safely eject your SD card, insert it into your Raspberry Pi. Connect your Zigbee dongle and power the Pi.
 
-Booting might take a while, but if you check your printer status in the app or on the website it should change to `online` and you should be able to send your files!
+Booting might take a while (up to a few minutes), but if you check your printer status in the app or on the website it should change to `online` and you should be able to send your files!
