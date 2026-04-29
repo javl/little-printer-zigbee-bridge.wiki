@@ -4,9 +4,8 @@ The new bridge device you'll create can connect to your network over WiFi (or us
 
 > **A quick note on Nord Projects' system**: to prevent having to create a login system they decided to connect to Twitter for authenticating users. With Twitter becoming X the login link seems to have broken, but there is an easy fix: when you press the 'Sign in with Twitter' button you are redirected to an url like `https://twitter.com/i/oauth2/authorize?...`. Simply replace `twitter` with `x` so it reads `https://x.com/i/oauth2/authorize` and press enter to reload the page).
 
-Todo: update Sirius to offer an alternative for using X
 
-What you need:
+## What you need:
 
 * A micro SD card (a 'small' one like 8Gb is fine)
 * An SD card reader to read the card on your computer
@@ -15,7 +14,19 @@ What you need:
 * A Zigbee USB dongle. I'm using the Sonoff ZBDongle-E
 * A USB A to micro SUB adapter to connect the dongle to the Pi (if you use a model that doesn't have full size USB ports, like the Zero(
 
-## Raspberry Pi imager
+
+## Installing software
+
+In short, these are the steps needed to install the Zigbee bridge code. Below you'll find the extended instructions with screenshots.
+
+1. Download little-printer-zigbee-bridge.img.gz and flash it to an SD card using [Raspberry Pi Imager](https://www.raspberrypi.com/software/) or [balenaEtcher](https://etcher.balena.io/)
+2. After flashing, open the boot partition of the SD card (visible on Windows, Mac, and Linux as a small FAT drive)
+3. Open network-config and replace YourNetworkName and YourPassword with your WiFi credentials
+4. Optionally update regulatory-domain to your country code (e.g. GB, US, DE)
+5. Save the file, eject the SD card, and insert it into the Raspberry Pi
+6. Power on - the Pi will configure WiFi, install Python dependencies, and start the bridge automatically on first boot. The first boot takes a little longer than usual while dependencies are installed.
+
+## Using Raspberry Pi imager
 
 We'll set up the script from our computer (not from the Pi). Download the [Rasperry Pi Imager](https://www.raspberrypi.com/software/) software and run it.
 
