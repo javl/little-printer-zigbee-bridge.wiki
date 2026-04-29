@@ -1,5 +1,7 @@
 The simplest way to fully replace your old bridge device is to use a Raspberry Pi. You don't need a very fast one for this to work: I like to use a Raspberry Pi Zero W as they are easy to find second-hand, are small and pretty cheap. Make sure to get the `W` model as the original Raspberry Pi Zero doesn't have wifi.
 
+> Note: for security reasons SSH is disabled by default in this image. To enable it add a file called `ssh` into the `bootfs` partition. The username is `pi` and password is `littleprinterlives`. 
+
 What you need:
 
 * A micro SD card (8Gb is fine)
