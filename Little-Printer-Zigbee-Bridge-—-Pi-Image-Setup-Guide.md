@@ -277,12 +277,11 @@ This creates `little-printer-zigbee-bridge.img.gz`, compressed and shrunk to the
 
 ## 6. User Instructions
 
-1. Download and install [[Raspberry Pi Imager](https://www.raspberrypi.com/software/)](https://www.raspberrypi.com/software/)
-2. Flash `little-printer-zigbee-bridge.img.gz` to an SD card using Raspberry Pi Imager or [[balenaEtcher](https://etcher.balena.io/)](https://etcher.balena.io/)
-3. After flashing, open the **boot partition** of the SD card (visible on Windows, Mac, and Linux as a small FAT drive)
-4. Open `wifi.txt` and fill in your WiFi `SSID` and `PASSWORD`
-5. Save the file, eject the SD card, and insert it into the Raspberry Pi
-6. Power on - the Pi will configure WiFi on first boot and start the bridge automatically
+1. Download `little-printer-zigbee-bridge.img.gz` and flash it to an SD card using [Raspberry Pi Imager](https://www.raspberrypi.com/software/) or [balenaEtcher](https://etcher.balena.io/)
+2. After flashing, open the **boot partition** of the SD card (visible on Windows, Mac, and Linux as a small FAT drive)
+3. Open `wifi.txt` and fill in your WiFi `SSID` and `PASSWORD`
+4. Save the file, eject the SD card, and insert it into the Raspberry Pi
+5. Power on - the Pi will configure WiFi on first boot and start the bridge automatically
 
 ---
 
