@@ -1,5 +1,11 @@
 The simplest way to fully replace your old bridge device is to use a Raspberry Pi. You don't need a very fast one for this to work: I like to use a Raspberry Pi Zero W as they are easy to find second-hand, are small and pretty cheap. Make sure to get the `W` model as the original Raspberry Pi Zero doesn't have wifi.
 
+The new bridge device you'll create can connect to your network over WiFi (or use ethernet if you want) and will communicate with [Nord Projects' Little Printer Sirius instance](https://littleprinter.nordprojects.co/) by default. 
+
+> **A quick note on Nord Projects' system**: to prevent having to create a login system they decided to connect to Twitter for authenticating users. With Twitter becoming X the login link seems to have broken, but there is an easy fix: when you press the 'Sign in with Twitter' button you are redirected to an url like `https://twitter.com/i/oauth2/authorize?...`. Simply replace `twitter` with `x` so it reads `https://x.com/i/oauth2/authorize` and press enter to reload the page).
+
+Todo: update Sirius to offer an alternative for using X
+
 > Note: for security reasons SSH is disabled by default in this image. To enable it add a file called `ssh` into the `bootfs` partition. The username is `pi` and password is `littleprinterlives`. 
 
 What you need:
@@ -57,8 +63,3 @@ PASSWORD=YourPassword
 Thats it! Safely eject your SD card, insert it into your Raspberry Pi. Connect your Zigbee dongle and power the Pi.
 
 Booting might take a while (up to a few minutes), but if you check your printer status in the app or on the website it should change to `online` and you should be able to send your files!
-
-### Note on using Nord Projects' Sirius instance
-To prevent having to create a login system Nord Projects decided to connect to Twitter. With Twitter becoming X the login link seems to have broken, but there is an easy fix: when you press the 'Sign in with Twitter' button on [Nord Projects' Little Printer page](https://littleprinter.nordprojects.co/) you are redirected to an url like `https://twitter.com/i/oauth2/authorize?...`. Simply replace `twitter` with `x` so it reads `https://x.com/i/oauth2/authorize...).
-
-Todo: update Sirius to offer an alternative for using X
