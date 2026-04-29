@@ -173,9 +173,12 @@ Use `--root` to enable services on the mounted filesystem without a running Pi:
 ```bash
 sudo systemctl --root=/media/$USER/rootfs enable wifi-setup.service
 sudo systemctl --root=/media/$USER/rootfs enable little-printer-zigbee-bridge.service
-sudo systemctl --root=/media/$USER/rootfs enable regen-ssh-keys.service  # only if Pi was booted before
 sudo systemctl --root=/media/$USER/rootfs enable systemd-networkd.service
 sudo systemctl --root=/media/$USER/rootfs enable systemd-networkd-wait-online.service
+
+# only if Pi was booted before and we've created the service above
+sudo systemctl --root=/media/$USER/rootfs enable regen-ssh-keys.service  
+
 ```
 
 Verify the services are linked:
