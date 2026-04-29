@@ -261,7 +261,11 @@ sudo mount --bind /sys /media/javl/rootfs/sys
 # Chroot in
 sudo chroot /media/javl/rootfs
 
-# Now we're inside the Pi's filesystem - install our deps
+# Now we're inside the Pi's filesystem - first do an update
+apt update
+apt upgrade 
+
+# then install our deps
 cd /home/pi/little-printer-zigbee-bridge
 apt install python3-pip
 pip3 install -r bridge/requirements.txt --break-system-packages
