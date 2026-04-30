@@ -8,6 +8,12 @@ All steps are performed on a Linux machine with the Raspberry Pi SD card mounted
 
 ---
 
+## Support
+Did you find this tool useful? Feel free to support my open source tools - especially when using them commercially:
+
+[![GitHub Sponsor](https://img.shields.io/badge/_-sponsor_on_Github-blue?logo=github)](https://github.com/sponsors/javl) [![BMC](https://img.shields.io/badge/Buy_Me_a_Coffee-orange?logo=buymeacoffee)](https://www.buymeacoffee.com/javl)
+---
+
 ## How it works
 
 Trixie includes cloud-init, which handles first-boot configuration via two files on the boot partition:
