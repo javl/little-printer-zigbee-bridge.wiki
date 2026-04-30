@@ -88,4 +88,14 @@ Save the file when done.
 
 That's it! Safely eject the SD card and insert it into your Raspberry Pi. Connect your Zigbee dongle and power the Pi.
 
-The first boot takes a while (about 20 minutes on my RPi Zero W) as it will need to download and install some software. Once it's ready, check your printer status in the app or on the website - it should change to `online` and you'll be able to send your files!
+The first boot takes a while (about 20 minutes on my RPi Zero W) as it will need to download and install some software. 
+
+If your printer was already added on the website, check its printer status in the app or on the website - it should change to `online` and you'll be able to send your files! 
+
+If you didn't add the printer yet, follow the original instructions:
+
+1. Plug in your Little Printer.
+2. Open it up and use something like a paperclip to press the button on the inside. Hold it until the light turns off.
+3. Unplug the power adapter, put the paper back, and close the printer.
+4. Power the printer again. Once it detects your network the LED on top will change. Press the button on top of the printer to print the claim code.
+5. Enter the claim code on the website.
