@@ -1,74 +1,92 @@
-The simplest way to fully replace your old bridge device is to use a Raspberry Pi. You don't need a very fast one for this to work: I like to use a Raspberry Pi Zero W as they are easy to find second-hand, are small and pretty cheap. Make sure to get the `W` model as the original Raspberry Pi Zero doesn't have wifi.
+# Little Printer Zigbee Bridge - Setup Guide
 
-The new bridge device you'll create can connect to your network over WiFi (or use ethernet if you want) and will communicate with [Nord Projects' Little Printer Sirius instance](https://littleprinter.nordprojects.co/) by default. 
+The simplest way to fully replace your old bridge device is to use a Raspberry Pi. You don't need a very fast one for this to work: I like to use a Raspberry Pi Zero W as they are easy to find second-hand, are small and pretty cheap. Do make sure to get the `W` model as the original Raspberry Pi Zero doesn't have WiFi.
 
-> **A quick note on Nord Projects' system**: to prevent having to create a login system they decided to connect to Twitter for authenticating users. With Twitter becoming X the login link seems to have broken, but there is an easy fix: when you press the 'Sign in with Twitter' button you are redirected to an url like `https://twitter.com/i/oauth2/authorize?...`. Simply replace `twitter` with `x` so it reads `https://x.com/i/oauth2/authorize` and press enter to reload the page).
+The new bridge device you'll create will connect to your network over WiFi (or use ethernet if you want) and by default communicates with [Nord Projects' Little Printer Sirius instance](https://littleprinter.nordprojects.co/).
+
+> **Quick note**: to prevent having to create a login system they decided to connect to Twitter for authenticating users. With Twitter becoming X the login link seems to have broken, but there is an easy fix: when you press the 'Sign in with Twitter' button you are redirected to an url like `https://twitter.com/i/oauth2/...`. Simply replace `twitter` with `x` so it reads `https://x.com/i/oauth2/...`).
 
 
-## What you need:
+## What you need
 
-* A micro SD card (a 'small' one like 8Gb is fine)
+* A micro SD card (a 'small' one like 8GB is fine)
 * An SD card reader to read the card on your computer
 * Raspberry Pi Zero W (or any other model)
 * Power adapter for the Raspberry Pi
-* A Zigbee USB dongle. I'm using the Sonoff ZBDongle-E
-* A USB A to micro SUB adapter to connect the dongle to the Pi (if you use a model that doesn't have full size USB ports, like the Zero(
+* A Zigbee USB dongle - I'm using the Sonoff ZBDongle-E
+* An USB A to micro USB adapter (if you use a model that doesn't have full size USB ports, like the Zero)
 
 
 ## Installing software
 
-In short, these are the steps needed to install the Zigbee bridge code. Below you'll find the extended instructions with screenshots.
+In short, these are the steps needed to install the Zigbee bridge:
 
-1. Download little-printer-zigbee-bridge.img.gz and flash it to an SD card using [Raspberry Pi Imager](https://www.raspberrypi.com/software/) or [balenaEtcher](https://etcher.balena.io/)
-2. After flashing, open the boot partition of the SD card (visible on Windows, Mac, and Linux as a small FAT drive)
-3. Open network-config and replace YourNetworkName and YourPassword with your WiFi credentials
-4. Optionally update regulatory-domain to your country code (e.g. GB, US, DE)
-5. Save the file, eject the SD card, and insert it into the Raspberry Pi
-6. Power on - the Pi will configure WiFi, install Python dependencies, and start the bridge automatically on first boot. The first boot takes a little longer than usual while dependencies are installed.
+1. Download `little-printer-zigbee-bridge.img.gz` and flash it to an SD card
+2. Open the boot partition of the SD card and edit `network-config` with your WiFi credentials
+3. Eject the SD card, insert it into the Raspberry Pi, and power on
 
-## Using Raspberry Pi imager
+Below you'll find the extended instructions with screenshots.
 
-We'll set up the script from our computer (not from the Pi). Download the [Rasperry Pi Imager](https://www.raspberrypi.com/software/) software and run it.
+---
+
+## Step by step
 
 ### 1. Select model
-Select the Raspberry Pi model you are using from the list
+
+Download the [Raspberry Pi Imager](https://www.raspberrypi.com/software/) software and run it. Select any Raspberry Pi model from the list (doesn't matter which one).
 
 <img width="675" height="480" alt="imager_step_01" src="https://github.com/user-attachments/assets/14f5a11f-9a15-4315-869e-e0827f23063b" />
 
-### 2. Select Custom OS 
-For the operating system (OS) scroll down to `Use Custom` and in the popup that opens select the `little-printer-zigbee-bridge.img.gz` image you downloaded.
+### 2. Select Custom OS
+
+For the operating system scroll down to `Use Custom` and in the popup that opens select the `little-printer-zigbee-bridge.img.gz` image you downloaded.
 
 <img width="675" height="480" alt="imager_step_02" src="https://github.com/user-attachments/assets/23dc58b6-e803-44e5-99e3-bcec92a1a11c" />
 
 ### 3. Select your SD card
+
 Select the SD card you want to write the image to. Double-check you are selecting the right one!
 
 <img width="675" height="480" alt="imager_step_03" src="https://github.com/user-attachments/assets/d04af58c-f7af-431e-b542-13d51cb18ee2" />
 
-### 4. Start writing file to card 
-Check the settings and click `WRITE` to start writing the image to the SD card. The writing itself can take a while.
+### 4. Start writing the image to the card
+
+Check the settings and click `WRITE` to start writing the image to the SD card. This can take a while.
+
+> **Note:** if Raspberry Pi Imager asks whether you want to apply OS customisation settings, click **No**. WiFi is configured in the next step instead.
 
 <img width="675" height="480" alt="imager_step_04" src="https://github.com/user-attachments/assets/ce49e3d2-24c9-4cef-a3ee-b1c9dbf6e39f" />
 
-### 5. Setup WiFi credentials 
-When it's done, two new partitions should appear in your file explorer (you might have to remove and re-insert the SD card into the card reader). 
+### 5. Set up WiFi credentials
 
-Enter the one called `bootfs'. Create a file called `wifi.txt` (all lowercase) and paste the following code into it. Update the `SSID` and `PASSWORD` values to match your network.
+When it's done, a partition called `bootfs` should appear in your file explorer (you might need to remove and re-insert the SD card).
 
-```ini
-# Enter your WiFi credentials below, then save the file.
-# This file will be deleted automatically on first boot for security.
+Open `bootfs` and find the file called `network-config`. Open it in a text editor and fill in your WiFi network name and password:
 
-SSID=YourNetworkName
-PASSWORD=YourPassword
-
-# Optional: set your country code (default: GB)
-# COUNTRY=GB
+```yaml
+network:
+  version: 2
+  wifis:
+    wlan0:
+      dhcp4: true
+      # Change this to your country code (ISO 3166-1 alpha-2)
+      regulatory-domain: "NL"
+      access-points:
+        "YourNetworkName":
+          password: "YourPassword"
+      optional: false
 ```
 
-<img width="675" height="480" alt="imager_step_06" src="https://github.com/user-attachments/assets/c13179c4-6902-4ca1-a55d-17d44e44c38c" />
+Replace `YourNetworkName` and `YourPassword` with your WiFi credentials. Optionally update `regulatory-domain` to your country code (e.g. `GB`, `US`, `DE`).
 
-### 6. Start the pi and print!
-Thats it! Safely eject your SD card, insert it into your Raspberry Pi. Connect your Zigbee dongle and power the Pi.
+Save the file when done.
 
-Booting might take a while (up to a few minutes), but if you check your printer status in the app or on the website it should change to `online` and you should be able to send your files!
+### 6. Start the Pi and print!
+
+That's it! Safely eject the SD card and insert it into your Raspberry Pi. Connect your Zigbee dongle and power the Pi.
+
+The first boot takes a while (over 15 minutes on my RPi Zero W) as it will need to download and install some software. Once it's ready, check your printer status in the app or on the website - it should change to `online` and you'll be able to send your files!
+
+> Notes:
+> * For security reasons SSH is not enabled by default. You can change this in the `user-data` file on the `boot` partition.
+> * The default username and password are `bridge` and `littleprinterlives`.
