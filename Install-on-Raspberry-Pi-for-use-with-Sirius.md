@@ -88,4 +88,4 @@ Save the file when done.
 
 That's it! Safely eject the SD card and insert it into your Raspberry Pi. Connect your Zigbee dongle and power the Pi.
 
-The first boot takes a while (over 15 minutes on my RPi Zero W) as it will need to download and install some software. Once it's ready, check your printer status in the app or on the website - it should change to `online` and you'll be able to send your files!
+The first boot takes a while (about 20 minutes on my RPi Zero W) as it will need to download and install some software. Once it's ready, check your printer status in the app or on the website - it should change to `online` and you'll be able to send your files!
