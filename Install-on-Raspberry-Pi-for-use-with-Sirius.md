@@ -4,7 +4,10 @@ The simplest way to fully replace your old bridge device is to use a Raspberry P
 
 The new bridge device you'll create will connect to your network over WiFi (or use ethernet if you want) and by default communicates with [Nord Projects' Little Printer Sirius instance](https://littleprinter.nordprojects.co/).
 
-> **Quick note**: to prevent having to create a login system they decided to connect to Twitter for authenticating users. With Twitter becoming X the login link seems to have broken, but there is an easy fix: when you press the 'Sign in with Twitter' button you are redirected to an url like `https://twitter.com/i/oauth2/...`. Simply replace `twitter` with `x` so it reads `https://x.com/i/oauth2/...`).
+> Notes:
+> * To prevent having to create a login system they decided to connect to Twitter for authenticating users. With Twitter becoming X the login link seems to have broken, but there is an easy fix: when you press the 'Sign in with Twitter' button you are redirected to an url like `https://twitter.com/i/oauth2/...`. Simply replace `twitter` with `x` so it reads `https://x.com/i/oauth2/...`).
+> * If you want to log in: the default username and password are `bridge` and `littleprinterlives`.
+> * For security reasons SSH is disabled in this image by default. You can change this in the `user-data` file on the `boot` partition. Make sure to at least change the password, or better yet, disable password login and use a keyfile.
 
 
 ## What you need
@@ -86,7 +89,3 @@ Save the file when done.
 That's it! Safely eject the SD card and insert it into your Raspberry Pi. Connect your Zigbee dongle and power the Pi.
 
 The first boot takes a while (over 15 minutes on my RPi Zero W) as it will need to download and install some software. Once it's ready, check your printer status in the app or on the website - it should change to `online` and you'll be able to send your files!
-
-> Notes:
-> * For security reasons SSH is not enabled by default. You can change this in the `user-data` file on the `boot` partition.
-> * The default username and password are `bridge` and `littleprinterlives`.
