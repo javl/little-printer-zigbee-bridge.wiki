@@ -4,7 +4,10 @@ The simplest way to fully replace your old bridge device is to use a Raspberry P
 
 The new bridge device you'll create will connect to your network over WiFi (or use ethernet if you want) and by default communicates with [Nord Projects' Little Printer Sirius instance](https://littleprinter.nordprojects.co/).
 
-> Notes:
+## note
+I’ve also been working on am ESP32 based bridge which is cheaper, smaller and completely plug-and-play, so if you just want to replace your bridge you might want to wait for a little bit to see if this will suit you more. 
+
+> Other notes:
 > * To prevent having to create a login system they decided to connect to Twitter for authenticating users. With Twitter becoming X the login link seems to have broken, but there is an easy fix: when you press the 'Sign in with Twitter' button you are redirected to an url like `https://twitter.com/i/oauth2/...`. Simply replace `twitter` with `x` so it reads `https://x.com/i/oauth2/...`).
 > * This shouldn't be needed, but if you want to log in to the Raspberry Pi, the default username and password are `bridge` and `littleprinterlives`. You can change these in `/bootfs/user-data` after flashing (but before booting).
 > * For security reasons SSH is disabled in this image by default. You can change this in the `/bootfs/user-data` file. Make sure to at least change the password, or better yet, disable password login and use a keyfile.
