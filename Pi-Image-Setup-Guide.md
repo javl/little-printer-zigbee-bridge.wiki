@@ -100,17 +100,20 @@ rpi:
 packages:
   - libopenjp2-7
   - python3-pip
+  - git
 
 # Run once on first boot after network is up
 runcmd:
+  # Clone the repository into /opt
+  - git clone https://github.com/javl/little-printer-zigbee-bridge.git /opt/little-printer-zigbee-bridge
   # Install Python dependencies
-  - cd /home/bridge/little-printer-zigbee-bridge && pip3 install -r bridge/requirements.txt --break-system-packages
-  # Fix ownership of project files
-  - chown -R bridge:bridge /home/bridge
+  - cd /opt/little-printer-zigbee-bridge && pip3 install -r bridge/requirements.txt --break-system-packages
+  # Fix ownership
+  - chown -R bridge:bridge /opt/little-printer-zigbee-bridge
   # Enable and start the bridge service
   - systemctl enable little-printer-zigbee-bridge.service
   - systemctl start little-printer-zigbee-bridge.service
-  # Disable cloud-init so it does not run again on subsequent boots
+  # Disable cloud-init
   - touch /etc/cloud/cloud-init.disabled
 EOF
 ```
@@ -148,12 +151,13 @@ Note: the service is not enabled here - cloud-init's `runcmd` enables it on firs
 
 ## 4. Copy Project Files
 
-Copy the bridge project onto the image. Ownership will be fixed by cloud-init's `runcmd` on first boot.
+Not needed anymore: we now just clone the repo on the first start.
 
-```bash
-sudo cp -r /path/to/little-printer-zigbee-bridge \
-           /media/$USER/rootfs/home/bridge/little-printer-zigbee-bridge
-```
+~~Copy the bridge project onto the image. Ownership will be fixed by cloud-init's `runcmd` on first boot.~~
+
+
+~~sudo cp -r /path/to/little-printer-zigbee-bridge  /media/$USER/rootfs/home/bridge/little-printer-zigbee-bridge~~
+
 
 ---
 
