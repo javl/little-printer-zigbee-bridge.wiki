@@ -134,7 +134,7 @@ Wants=network-online.target
 [Service]
 Type=simple
 User=bridge
-WorkingDirectory=/home/bridge/little-printer-zigbee-bridge
+WorkingDirectory=/opt/little-printer-zigbee-bridge
 ExecStartPre=/bin/sh -c 'until ping -c1 1.1.1.1 > /dev/null 2>&1; do sleep 2; done'
 ExecStart=/usr/bin/env python3 -m bridge.main --sirius
 Restart=on-failure
@@ -156,7 +156,7 @@ Not needed anymore: we now just clone the repo on the first start.
 ~~Copy the bridge project onto the image. Ownership will be fixed by cloud-init's `runcmd` on first boot.~~
 
 
-~~sudo cp -r /path/to/little-printer-zigbee-bridge  /media/$USER/rootfs/home/bridge/little-printer-zigbee-bridge~~
+~~sudo cp -r /path/to/little-printer-zigbee-bridge  /media/$USER/rootfs/opt/little-printer-zigbee-bridge~~
 
 
 ---
