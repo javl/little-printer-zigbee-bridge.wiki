@@ -74,6 +74,8 @@ EOF
 
 This creates the `bridge` user, sets the hostname, installs Python dependencies on first boot, enables the bridge service, and disables cloud-init after it has run. Replace the existing `user-data` on the boot partition:
 
+(generate the hashed password using: `echo 'littleprinterlives' | openssl passwd -6 -stdin`)
+
 ```bash
 cat > /media/$USER/bootfs/user-data << 'EOF'
 #cloud-config
@@ -88,7 +90,7 @@ users:
     groups: users,adm,dialout,audio,netdev,video,plugdev,cdrom,games,input,gpio,spi,i2c,render,sudo
     shell: /bin/bash
     lock_passwd: false
-    plain_text_password: littleprinterlives
+    passwd: "$6$boqkDuR6gaVxXbFA$glw/miVRIqHulbFK0Bebyyov0NKQ3z7tlyUS7RYkXGjDozcEiSG.jSw2IDSI/ghItMpaJx/92Zajr.v6ebqmU1"
 
 enable_ssh: false
 
