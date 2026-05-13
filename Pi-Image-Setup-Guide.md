@@ -103,6 +103,7 @@ packages:
   - libopenjp2-7
   - python3-pip
   - git
+  - libfreetype-dev
 
 # Run once on first boot after network is up
 runcmd:
