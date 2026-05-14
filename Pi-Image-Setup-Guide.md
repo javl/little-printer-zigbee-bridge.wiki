@@ -99,6 +99,7 @@ rpi:
   spi: true
 
 # Install system-level dependencies
+package_update: true
 packages:
   - libopenjp2-7
   - python3-pip
@@ -111,8 +112,6 @@ runcmd:
   - git clone https://github.com/javl/little-printer-zigbee-bridge.git /opt/little-printer-zigbee-bridge
   # Install Python dependencies
   - cd /opt/little-printer-zigbee-bridge && pip3 install -r bridge/requirements.txt --break-system-packages
-  # Fix ownership
-  # chown -R bridge:bridge /opt/little-printer-zigbee-bridge
   # Enable and start the bridge service
   - systemctl enable little-printer-zigbee-bridge.service
   - systemctl start little-printer-zigbee-bridge.service
