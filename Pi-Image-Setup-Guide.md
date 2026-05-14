@@ -66,7 +66,7 @@ network:
       access-points:
         "YourNetworkName":
           password: "YourPassword"
-      optional: true
+      optional: false
 EOF
 ```
 
