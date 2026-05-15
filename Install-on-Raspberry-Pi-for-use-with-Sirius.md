@@ -189,14 +189,13 @@ runcmd:
 
 That's it! Safely eject the SD card and insert it into your Raspberry Pi. Connect your Zigbee dongle and power the Pi.
 
-The first boot takes a while (about 20 minutes on my RPi Zero W) as it will need to download and install some software. 
+The Pi will take some time to install everything and will reboot a couple of times. On my RPi Zero W it took about 20 minutes. If you have a screen and keyboard connected you can log in and run `tail -f /var/log/cloud-init*` to display the logs to keep track of progress. 
 
-If your printer was already added on the website, check its printer status in the app or on the website - it should change to `online` and you'll be able to send your files! 
-
-If you didn't add the printer yet, follow the original instructions:
+While this is going on you can prepare the pairing steps:
 
 1. Plug in your Little Printer.
 2. Open it up and use something like a paperclip to press the button on the inside. Hold it until the light turns off.
 3. Unplug the power adapter, put the paper back, and close the printer.
-4. Power the printer again. Once it detects your network the LED on top will change. Press the button on top of the printer to print the claim code.
+4. Power the printer again. The LED will blink, indicating it is searching for a bridge.
+5. Once your bridge has finished installing and is detected by the printer, its LED will turn solid. Press the button on top of the printer to print the claim code.
 5. Enter the claim code on the website.
