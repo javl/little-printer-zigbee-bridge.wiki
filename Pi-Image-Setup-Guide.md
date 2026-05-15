@@ -80,11 +80,12 @@ This creates the `bridge` user, sets the hostname, installs Python dependencies 
 cat > /media/$USER/bootfs/user-data << 'EOF'
 #cloud-config
 
-hostname: little-printer-bridge
-manage_etc_hosts: false
+hostname: little-printer-zigbee-bridge
+manage_etc_hosts: true
 
 timezone: Europe/Amsterdam
 
+# 1. Create bridge user
 users:
   - name: bridge
     groups: users,adm,dialout,audio,netdev,video,plugdev,cdrom,games,input,gpio,spi,i2c,render,sudo
@@ -98,7 +99,7 @@ rpi:
   i2c: true
   spi: true
 
-# Install system-level dependencies
+# 2. Update system packages
 package_update: true
 packages:
   - libopenjp2-7
@@ -106,50 +107,51 @@ packages:
   - git
   - libfreetype-dev
 
-# Run once on first boot after network is up
+# 3. Create service file
+write_files:
+  - path: /etc/systemd/system/little-printer-zigbee-bridge.service
+    permissions: '0644'
+    owner: root:root
+    content: |
+      [Unit]
+      Description=Little Printer Zigbee Bridge Script
+      After=network-online.target
+      Wants=network-online.target
+
+      [Service]
+      Type=simple
+      User=bridge
+      WorkingDirectory=/opt/little-printer-zigbee-bridge
+      ExecStartPre=/bin/sh -c 'until ping -c1 1.1.1.1 > /dev/null 2>&1; do sleep 2; done'
+      ExecStart=/usr/bin/env python3 -m bridge.main --sirius
+      Restart=on-failure
+      RestartSec=10
+
+      [Install]
+      WantedBy=multi-user.target
+
 runcmd:
-  # Clone the repository into /opt
-  - git clone https://github.com/javl/little-printer-zigbee-bridge.git /opt/little-printer-zigbee-bridge
-  # Install Python dependencies
+  # 4. Clone the repository into /opt
+  - git clone https://github.com /opt/little-printer-zigbee-bridge
+  
+  # 5. Transfer folder ownership to the bridge user so it can generate config.json
+  - chown -R bridge:bridge /opt/little-printer-zigbee-bridge
+  
+  # 6. Install python requirements globally (system-level matching your service's python execution)
   - cd /opt/little-printer-zigbee-bridge && pip3 install -r bridge/requirements.txt --break-system-packages
-  # Enable and start the bridge service
+  
+  # 7. Tell systemd to find the file created by write_files, then boot it up
+  - systemctl daemon-reload
   - systemctl enable little-printer-zigbee-bridge.service
   - systemctl start little-printer-zigbee-bridge.service
-  # Disable cloud-init
+  
+  # 8. Disable cloud-init for subsequent boots
   - touch /etc/cloud/cloud-init.disabled
 EOF
 ```
 
 ---
 
-## 3. Add the Bridge Service File
-
-This is the only systemd service we still need to create manually, since cloud-init does not have a built-in way to define persistent services.
-
-```bash
-sudo tee /media/$USER/rootfs/etc/systemd/system/little-printer-zigbee-bridge.service << 'EOF'
-[Unit]
-Description=Little Printer Zigbee Bridge Script
-After=network-online.target
-Wants=network-online.target
-
-[Service]
-Type=simple
-User=bridge
-WorkingDirectory=/opt/little-printer-zigbee-bridge
-ExecStartPre=/bin/sh -c 'until ping -c1 1.1.1.1 > /dev/null 2>&1; do sleep 2; done'
-ExecStart=/usr/bin/env python3 -m bridge.main --sirius
-Restart=on-failure
-RestartSec=10
-
-[Install]
-WantedBy=multi-user.target
-EOF
-```
-
-Note: the service is not enabled here - cloud-init's `runcmd` enables it on first boot after dependencies are installed.
-
----
 
 ## 4. Copy Project Files
 
