@@ -156,7 +156,7 @@ write_files:
       User=bridge
       WorkingDirectory=/opt/little-printer-zigbee-bridge
       ExecStartPre=/bin/sh -c 'until ping -c1 1.1.1.1 > /dev/null 2>&1; do sleep 2; done'
-      ExecStart=/usr/bin/env python3 -m bridge.main --sirius
+      ExecStart=/opt/little-printer-zigbee-bridge/venv/bin/python -m bridge.main --sirius
       Restart=on-failure
       RestartSec=10
 
@@ -169,9 +169,12 @@ runcmd:
   
   # Transfer folder ownership to the bridge user so it can generate config.json
   - chown -R bridge:bridge /opt/little-printer-zigbee-bridge
+
+  # Create virtual env
+  - python3 -m venv /opt/little-printer-zigbee-bridge/venv
   
-  # Install python requirements globally (system-level matching your service's python execution)
-  - cd /opt/little-printer-zigbee-bridge && pip3 install -r bridge/requirements.txt --break-system-packages
+  # Install python requirements into venv
+  - /opt/little-printer-zigbee-bridge/venv/bin/pip install -r /opt/little-printer-zigbee-bridge/bridge/requirements.txt
   
   # Tell systemd to find the file created by write_files, then boot it up
   - systemctl daemon-reload
