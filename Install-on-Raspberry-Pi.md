@@ -4,7 +4,7 @@ The simplest way to fully replace your old bridge device is to use a Raspberry P
 
 The new bridge device you'll create will connect to your network over WiFi and by default communicates with the server at [littleprinter.jaspervanloenen.com](https://littleprinter.jaspervanloenen.com). This server supports updating the personality of your printer (the default face) and has a simple design tool. 
 
-Alternatively, you can also [Nord Projects' 'old' Little Printer Sirius instance](https://littleprinter.nordprojects.co/) by changing the line step 7 (search for 'OPTION B').
+Alternatively, you can also [Nord Projects' 'old' Little Printer Sirius instance](https://littleprinter.nordprojects.co/) by changing the server the bridge uses in the code at step 7 (search for 'OPTION B').
 
 
 ## Note on another alternative
