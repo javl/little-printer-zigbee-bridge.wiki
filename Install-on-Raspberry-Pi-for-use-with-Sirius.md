@@ -113,7 +113,6 @@ hostname: little-printer-zigbee-bridge
 manage_etc_hosts: true
 
 timezone: Europe/Amsterdam
-locale: en_US.UTF-8
 keyboard:
   layout: us
 
