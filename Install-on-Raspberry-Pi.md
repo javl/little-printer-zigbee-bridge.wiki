@@ -2,7 +2,13 @@
 
 The simplest way to fully replace your old bridge device is to use a Raspberry Pi. You don't need a very fast one for this to work: I like to use a Raspberry Pi Zero W as they are easy to find second-hand, are small and pretty cheap. Do make sure to get the `W` model as the original Raspberry Pi Zero doesn't have WiFi.
 
-The new bridge device you'll create will connect to your network over WiFi and by default communicates with the server at [littleprinter.jaspervanloenen.com](https://littleprinter.jaspervanloenen.com). This server supports updating the personality of your printer (the default face) and has a simple design tool. 
+The new bridge device you'll create will connect to your network over WiFi and by default communicates with the server at [littleprinter.jaspervanloenen.com](https://littleprinter.jaspervanloenen.com). 
+
+A few improvement to this server compared to previous ones are:
+* No more login using X / Twitter
+* Support for updating the printer's personality (the face printed after every message
+* A simple browser based design tool
+* Actively in development: so new functions will be added soon
 
 Alternatively, you can also [Nord Projects' 'old' Little Printer Sirius instance](https://littleprinter.nordprojects.co/) by changing the server the bridge uses in the code at step 7 (search for 'OPTION B').
 
