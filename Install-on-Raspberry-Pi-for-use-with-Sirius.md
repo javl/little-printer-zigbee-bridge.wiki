@@ -2,12 +2,12 @@
 
 The simplest way to fully replace your old bridge device is to use a Raspberry Pi. You don't need a very fast one for this to work: I like to use a Raspberry Pi Zero W as they are easy to find second-hand, are small and pretty cheap. Do make sure to get the `W` model as the original Raspberry Pi Zero doesn't have WiFi.
 
-The new bridge device you'll create will connect to your network over WiFi (or use ethernet if you want) and by default communicates with [Nord Projects' Little Printer Sirius instance](https://littleprinter.nordprojects.co/).
+The new bridge device you'll create will connect to your network over WiFi (or use ethernet if you want) and by default communicates with [Nord Projects' Little Printer Sirius instance](https://littleprinter.nordprojects.co/). I'm working on a new server which has more options - like the personality faces! - and will update these instructions when it's available.
 
-## note
+## Note on another alternative
 I’ve also been working on an ESP32 based bridge which is cheaper, smaller and completely plug-and-play, so if you just want to replace your bridge you might want to wait for a little bit to see if this will suit you more. 
 
-## Other notes:
+## Even more notes:
 > * To prevent having to create a login system they decided to connect to Twitter for authenticating users. With Twitter becoming X the login link seems to have broken, but there is an easy fix: when you press the 'Sign in with Twitter' button you are redirected to an url like `https://twitter.com/i/oauth2/...`. Simply replace `twitter` with `x` so it reads `https://x.com/i/oauth2/...`).
 > * This shouldn't be needed, but if you want to log in to the Raspberry Pi, the default username and password are `bridge` and `littleprinterlives`. You can change these in `/bootfs/user-data` after flashing (but before booting).
 > * For security reasons SSH is disabled in this image by default. You can change this in the `/bootfs/user-data` file. Make sure to at least change the password, or better yet, disable password login and use a keyfile.
@@ -191,11 +191,12 @@ That's it! Safely eject the SD card and insert it into your Raspberry Pi. Connec
 
 The Pi will take some time to install everything and will reboot a couple of times. On my RPi Zero W it took about 20 minutes. If you have a screen and keyboard connected you can log in and run `tail -f /var/log/cloud-init*` to display the logs to keep track of progress. 
 
-While this is going on you can prepare the pairing steps:
+While this is going on you can prepare the pairing steps (which will also indicate when the installation is finished):
 
 1. Plug in your Little Printer.
-2. Open it up and use something like a paperclip to press the button on the inside. Hold it until the light turns off.
-3. Unplug the power adapter, put the paper back, and close the printer.
-4. Power the printer again. The LED will blink, indicating it is searching for a bridge.
-5. Once your bridge has finished installing and is detected by the printer, its LED will turn solid. Press the button on top of the printer to print the claim code.
-5. Enter the claim code on the website.
+2. Open it up and use something like a paperclip to press the button on the inside. Hold it until the light on top turns off.
+3. Put the paper back, and close the printer.
+4. The light will now blink, indicating it is searching for a bridge.
+5. Wait for the bridge to finish installing: once it is done the printer will detect it and the light on top will turn solid white. 
+6. Press the button on top of the printer to have it print it's claim code.
+7. Enter the claim code on [the website](https://littleprinter.nordprojects.co/) to link the printer to your account.
