@@ -156,7 +156,7 @@ write_files:
       User=bridge
       WorkingDirectory=/opt/little-printer-zigbee-bridge
       ExecStartPre=/bin/sh -c 'until ping -c1 1.1.1.1 > /dev/null 2>&1; do sleep 2; done'
-      ExecStart=/opt/little-printer-zigbee-bridge/venv/bin/python -m bridge.main --sirius
+      ExecStart=/opt/little-printer-zigbee-bridge/venv/bin/python3 -m bridge.main --sirius
       Restart=on-failure
       RestartSec=10
 
