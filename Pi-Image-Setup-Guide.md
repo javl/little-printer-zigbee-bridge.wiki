@@ -93,6 +93,11 @@ users:
     lock_passwd: false
     passwd: "$6$boqkDuR6gaVxXbFA$glw/miVRIqHulbFK0Bebyyov0NKQ3z7tlyUS7RYkXGjDozcEiSG.jSw2IDSI/ghItMpaJx/92Zajr.v6ebqmU1"
 
+# Uncomment to start ssh
+# runcmd:
+#  - systemctl enable ssh
+#  - systemctl start ssh
+
 enable_ssh: false
 
 rpi:
@@ -131,6 +136,9 @@ write_files:
       WantedBy=multi-user.target
 
 runcmd:
+  # Block execution until network is online
+  - until ping -c1 1.1.1.1 > /dev/null 2>&1; do sleep 2; done
+  
   # 4. Clone the repository into /opt
   - git clone https://github.com /opt/little-printer-zigbee-bridge
   
@@ -175,6 +183,7 @@ Restore `network-config` to placeholder values - the same file from step 2a but 
 cat > /media/$USER/bootfs/network-config << 'EOF'
 network:
   version: 2
+  renderer: NetworkManager
   wifis:
     wlan0:
       dhcp4: true
@@ -183,7 +192,7 @@ network:
       access-points:
         "YourNetworkName":
           password: "YourPassword"
-      optional: true
+      optional: false
 EOF
 ```
 
