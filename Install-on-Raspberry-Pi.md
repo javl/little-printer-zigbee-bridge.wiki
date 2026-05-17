@@ -1,24 +1,44 @@
 # Little Printer Zigbee Bridge - Setup Guide
 
-The simplest way to fully replace your old bridge device is to use a Raspberry Pi. You don't need a very fast one for this to work: I like to use a Raspberry Pi Zero W as they are easy to find second-hand, are small and pretty cheap. Do make sure to get the `W` model as the original Raspberry Pi Zero doesn't have WiFi.
+The code in this repository can be used to turn a Raspberry Pi and WiFi dongle into a bridge device for the Little Printer.
 
-The new bridge device you'll create will connect to your network over WiFi and by default communicates with the server at [littleprinter.jaspervanloenen.com](https://littleprinter.jaspervanloenen.com). 
-
-A few improvement to this server compared to previous ones are:
-* No more login using X / Twitter
-* Support for updating the printer's personality (the face printed after every message
-* A simple browser based design tool
-* Actively in development: so new functions will be added soon
-
-Alternatively, you can also [Nord Projects' 'old' Little Printer Sirius instance](https://littleprinter.nordprojects.co/) by changing the server the bridge uses in the code at step 7 (search for 'OPTION B').
-
+---
 
 ## Note on another alternative
-I’ve also been working on an ESP32 based bridge which is cheaper, smaller and completely plug-and-play, so if you just want to replace your bridge you might want to wait for a little bit to see if this will suit you more. 
+I'm almost done testing another alternative which uses a cheap ESP32 microcontroller. This will be smaller, cheaper and just as plug-and-play - you only need to set your WiFi credentials. This will be shared soon, so if you don't already have a Raspberry pi and Zigbee dongle laying around, you might want to wait for a little bit.
 
-## Even more notes:
-> * This shouldn't be needed, but if you want to log in to the Raspberry Pi, the default username and password are `bridge` and `littleprinterlives`. You can change these in `/bootfs/user-data` after flashing (but before booting).
-> * For security reasons SSH is disabled in this image by default. You can change this in the `/bootfs/user-data` file. Make sure to at least change the password, or better yet, disable password login and use a keyfile.
+---
+
+
+## Little Printer Server
+
+The new bridge also uses a new server, found at [littleprinter.jaspervanloenen.com](https://littleprinter.jaspervanloenen.com).
+
+This server has a few upgrades compared to earlier ones:
+
+* Regular login (no X / Twitter account needed)
+* Support for updating the printer's personality (the face printed after every message)
+* Offers a simple browser based design tool
+* Actively in development
+
+If your want, you can also use the new bridge with the older Sirius based servers, like the Nord Projects' one at [littleprinter.nordprojects.co](https://littleprinter.nordprojects.co/). See the comment at step 7 below.
+
+
+## Parts needed
+
+To create your new bridge device you need a few parts:
+
+1. A **Raspberry Pi** and **power supply** - I used the older Raspberry Pi Zero W model (the non-W model does not have WiFi).
+2. An **SD card** - an 8GB card is fine - and an **SD card reader** for flashing and editing its contents.
+3. A **Zigbee adapter** - the Sonoff ZBDongle-E and M24 have been tested to work.
+4. Zigbee adapters plugged directly into a Raspberry Pi are known to receive a lot of interference, so you might want to use a USB extension cable to create some distance.
+
+
+### Notes on the Zigbee adapter
+- Confirmed to work:
+    - Sonoff ZBDongle-E
+    - Sonoff Dongle M24
+- Be sure to use Zigbee **firmware 7.4.4**. Currently firmware **8.0.0** won't work. Sonoff dongles can be flashed directly from [Sonoff's website](https://dongle.sonoff.tech/sonoff-dongle-flasher/) - though only in Chrome!
 
 ---
 
@@ -27,16 +47,6 @@ Did you find this tool useful? Feel free to support my open source tools - espec
 
 [![GitHub Sponsor](https://img.shields.io/badge/_-sponsor_on_Github-blue?logo=github)](https://github.com/sponsors/javl) [![BMC](https://img.shields.io/badge/Buy_Me_a_Coffee-orange?logo=buymeacoffee)](https://www.buymeacoffee.com/javl)
 ---
-
-## What you need
-
-* A micro SD card (a 'small' one like 8GB is fine)
-* An SD card reader to read the card on your computer
-* Raspberry Pi Zero W (or any other model)
-* Power adapter for the Raspberry Pi
-* A Zigbee USB dongle - I'm using the Sonoff ZBDongle-E
-* An USB A to micro USB adapter (if you use a model that doesn't have full size USB ports, like the Zero)
-* Zigbee adapters plugged directly into a Raspberry Pi are known to receive a lot of interference, so you might want to use a USB extension cable to create some distance.
 
 ## Installing software
 
@@ -47,6 +57,12 @@ In short, these are the steps needed to install the Zigbee bridge:
 3. Eject the SD card, insert it into the Raspberry Pi, and power it on
 
 Below you'll find the extended instructions with screenshots.
+
+### Sidenotes
+
+* If you want to log in to the Raspberry Pi, the default username and password are `bridge` and `littleprinterlives`. You can change these in `/bootfs/user-data` after flashing (but before the first boot).
+* For security reasons SSH is disabled in this image by default. You can change this in the `/bootfs/user-data` file. Make sure to at least change the password, or better yet, disable password login and use a keyfile.
+
 
 ---
 
@@ -74,7 +90,7 @@ We don't need the desktop environment so select `Raspberry Pi OS Lite`.
 Select the SD card you want to write the image to. Double-check you are selecting the right device!
 
 <img width="684" height="490" alt="step_04" src="https://github.com/user-attachments/assets/52ee3068-1ab7-4f43-b00b-bbf92c98be07" />
- 
+
 ### 5. Skip Customisation
 
 In the next screens you can customize your image: just press `Skip customisation` to skip this section
@@ -112,7 +128,9 @@ network:
 Replace `YourNetworkName` and `YourPassword` with your WiFi credentials. Optionally update `regulatory-domain` to your country code (e.g. `GB`, `US`, `DE`) and save the file.
 
 ### 7. Create the startup script
-Now in the same directory open the file `user-data` and replace its contents with the following:
+Now in the same directory open the file `user-data` and replace its contents with the script below.
+
+This is also the point where you can change the server to use if you want. Look for `OPTION A` and `OPTION B`. If you don't make any changes the server at [https://littleprinter.jaspervanloenen.com](littleprinter.jaspervanloenen.com) will be used.
 
 ```
 #cloud-config
@@ -164,12 +182,12 @@ write_files:
       User=bridge
       WorkingDirectory=/opt/little-printer-zigbee-bridge
       ExecStartPre=/bin/sh -c 'until ping -c1 1.1.1.1 > /dev/null 2>&1; do sleep 2; done'
-      
+
       # OPTION A: use the new server at https://littleprinter.jaspervanloenen.com
       ExecStart=/opt/little-printer-zigbee-bridge/venv/bin/python3 -m bridge.main --lp-server --lp-server-url wss://littleprinter.jaspervanloenen.com/api/v1/connection
 
       # OPTION B: use the 'old' Sirius server at https://littleprinter.nordprojects.co
-      # ExecStart=/opt/little-printer-zigbee-bridge/venv/bin/python3 -m bridge.main --sirius
+      # ExecStart=/opt/little-printer-zigbee-bridge/venv/bin/python3 -m bridge.main --sirius --sirius-server wss://littleprinter.nordprojects.co/api/v1/connection
 
       Restart=on-failure
       RestartSec=10
@@ -180,21 +198,21 @@ write_files:
 runcmd:
   # Clone the repository into /opt
   - git clone https://github.com/javl/little-printer-zigbee-bridge.git /opt/little-printer-zigbee-bridge
-  
+
   # Transfer folder ownership to the bridge user so it can generate config.json
   - chown -R bridge:bridge /opt/little-printer-zigbee-bridge
 
   # Create virtual env
   - python3 -m venv /opt/little-printer-zigbee-bridge/venv
-  
+
   # Install python requirements into venv
   - /opt/little-printer-zigbee-bridge/venv/bin/pip install -r /opt/little-printer-zigbee-bridge/bridge/requirements.txt
-  
+
   # Tell systemd to find the file created by write_files, then boot it up
   - systemctl daemon-reload
   - systemctl enable little-printer-zigbee-bridge.service
   - systemctl start little-printer-zigbee-bridge.service
-  
+
   # Disable cloud-init for subsequent boots
   - touch /etc/cloud/cloud-init.disabled
 ```
@@ -203,7 +221,7 @@ runcmd:
 
 That's it! Safely eject the SD card and insert it into your Raspberry Pi. Connect your Zigbee dongle and power the Pi.
 
-The Pi will take some time to install everything and will reboot a couple of times. On my RPi Zero W it took about 20 minutes. If you have a screen and keyboard connected you can log in and run `tail -f /var/log/cloud-init*` to display the logs to keep track of progress. 
+The Pi will take some time to install everything and will reboot a couple of times. On my RPi Zero W it took about 20 minutes. If you have a screen and keyboard connected you can log in and run `tail -f /var/log/cloud-init*` to display the logs to keep track of progress.
 
 While this is going on you can prepare the pairing steps (which will also indicate when the installation is finished):
 
@@ -211,6 +229,6 @@ While this is going on you can prepare the pairing steps (which will also indica
 2. Open it up and use something like a paperclip to press the button on the inside. Hold it until the light on top turns off.
 3. Put the paper back, and close the printer.
 4. The light will now blink, indicating it is searching for a bridge.
-5. Wait for the bridge to finish installing: once it is done the printer will detect it and the light on top will turn solid white. 
+5. Wait for the bridge to finish installing: once it is done the printer will detect it and the light on top will turn solid white.
 6. Press the button on top of the printer to have it print it's claim code.
 7. Enter the claim code on [the website](https://littleprinter.nordprojects.co/) to link the printer to your account.
