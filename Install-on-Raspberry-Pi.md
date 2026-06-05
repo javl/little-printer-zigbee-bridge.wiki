@@ -1,4 +1,4 @@
-# Little Printer Zigbee Bridge - Setup Guide
+# Little Printer Bridge - Setup Guide
 
 The code in this repository can be used to turn a Raspberry Pi and WiFi dongle into a bridge device for the Little Printer.
 
@@ -50,7 +50,7 @@ Did you find this tool useful? Feel free to support my open source tools - espec
 
 ## Installing software
 
-In short, these are the steps needed to install the Zigbee bridge:
+In short, these are the steps needed to install the Python bridge:
 
 1. use the Raspberry Pi Imager program to download the latest Raspberry OS Lite image and flash it to an SD card
 2. Open the boot partition of the SD card and paste below scripts into `network-config` and `user-data`
