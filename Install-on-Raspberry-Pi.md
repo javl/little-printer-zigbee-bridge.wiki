@@ -135,7 +135,7 @@ This is also the point where you can change the server to use if you want. Look 
 ```
 #cloud-config
 
-hostname: little-printer-zigbee-bridge
+hostname: little-printer-bridge
 manage_etc_hosts: true
 
 timezone: Europe/Amsterdam
@@ -168,26 +168,26 @@ packages:
 
 # Create service file
 write_files:
-  - path: /etc/systemd/system/little-printer-zigbee-bridge.service
+  - path: /etc/systemd/system/little-printer-bridge.service
     permissions: '0644'
     owner: root:root
     content: |
       [Unit]
-      Description=Little Printer Zigbee Bridge Script
+      Description=Little Printer Bridge Script
       After=network-online.target
       Wants=network-online.target
 
       [Service]
       Type=simple
       User=bridge
-      WorkingDirectory=/opt/little-printer-zigbee-bridge
+      WorkingDirectory=/opt/little-printer-bridge
       ExecStartPre=/bin/sh -c 'until ping -c1 1.1.1.1 > /dev/null 2>&1; do sleep 2; done'
 
       # OPTION A: use the new server at https://littleprinter.jaspervanloenen.com
-      ExecStart=/opt/little-printer-zigbee-bridge/venv/bin/python3 -m bridge.main --lp-server --lp-server-url wss://littleprinter.jaspervanloenen.com/api/v1/connection
+      ExecStart=/opt/little-printer-bridge/venv/bin/python3 -m bridge.main --lp-server --lp-server-url wss://littleprinter.jaspervanloenen.com/api/v1/connection
 
       # OPTION B: use the 'old' Sirius server at https://littleprinter.nordprojects.co
-      # ExecStart=/opt/little-printer-zigbee-bridge/venv/bin/python3 -m bridge.main --sirius --sirius-server wss://littleprinter.nordprojects.co/api/v1/connection
+      # ExecStart=/opt/little-printer-bridge/venv/bin/python3 -m bridge.main --sirius --sirius-server wss://littleprinter.nordprojects.co/api/v1/connection
 
       Restart=on-failure
       RestartSec=10
@@ -197,21 +197,21 @@ write_files:
 
 runcmd:
   # Clone the repository into /opt
-  - git clone https://github.com/javl/little-printer-zigbee-bridge.git /opt/little-printer-zigbee-bridge
+  - git clone https://github.com/javl/little-printer-bridge.git /opt/little-printer-bridge
 
   # Transfer folder ownership to the bridge user so it can generate config.json
-  - chown -R bridge:bridge /opt/little-printer-zigbee-bridge
+  - chown -R bridge:bridge /opt/little-printer-bridge
 
   # Create virtual env
-  - python3 -m venv /opt/little-printer-zigbee-bridge/venv
+  - python3 -m venv /opt/little-printer-bridge/venv
 
   # Install python requirements into venv
-  - /opt/little-printer-zigbee-bridge/venv/bin/pip install -r /opt/little-printer-zigbee-bridge/bridge/requirements.txt
+  - /opt/little-printer-bridge/venv/bin/pip install -r /opt/little-printer-bridge/bridge/requirements.txt
 
   # Tell systemd to find the file created by write_files, then boot it up
   - systemctl daemon-reload
-  - systemctl enable little-printer-zigbee-bridge.service
-  - systemctl start little-printer-zigbee-bridge.service
+  - systemctl enable little-printer-bridge.service
+  - systemctl start little-printer-bridge.service
 
   # Disable cloud-init for subsequent boots
   - touch /etc/cloud/cloud-init.disabled
